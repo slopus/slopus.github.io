@@ -35,8 +35,9 @@ export const CARD_SURFACE: Surface = {
 type Corner = 'top-right' | 'bottom-left'
 const CORNERS = '/video/grain'
 const DARK = '(prefers-color-scheme: dark)'
-// Wider than a phone no source matches, and the image fetches nothing.
-const NOTHING = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
+// Wider than a phone no source matches, and the image fetches nothing. A whole transparent GIF:
+// one that does not decode is a broken image, its icon and frame drawn over the corner.
+const NOTHING = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
 /** The side of the square a wide corner's still was recorded in, in blob radii. */
 const WIDE_SQUARE = 1.8
