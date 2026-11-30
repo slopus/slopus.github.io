@@ -10,37 +10,71 @@ movie, `08a5188^`), with the split player from the archived draft (`4c9dafb` on
 `archive/homepage-video-sizing`), without that draft's caption line, phone label,
 and hint.
 
-The hero plays team take 11, in `public/video/happy-one/team-take11/`: the split
-exports of happy-desktop's `scripts/demo/demos/team` (`ed8c1a87` on
-`worktree/demo-take-10`, which keeps the take's records under
-`selected/take11/`), copied byte for byte. Kirill picks Opus 5.5 from the open
-model list and sends; the task is in Steve's sidebar on his phone at once; Opus
-hands the code to a subtask and puts up a live preview; Steve opens the task on
-his phone and answers "narrower, five bars max", and Opus narrows it to five
-bars. The window, a golden-ratio 2266×1400, and the phone screen are separate
-tracks on the cut's 60fps clock, 3,120 frames (52.0s), so frame i of each is
-frame i of the composed movie; the window tracks carry its soundtrack and its
-traffic lights. The cut drops 17 freezes (175 frames) and plays Steve's typing at
-double speed (`edits` in `take.json`).
+The hero plays Gen UI take 3, "Checkout got slow", in
+`public/video/happy-one/genui-take3/`: the split exports of happy-desktop's
+`scripts/demo/demos/genui` (the exports under `.context/takes/take3/composed/split/`
+of the `landing-genui-video` workspace; its taps show iOS touch ripples, and the
+bots wear their new pictures).
+Kirill picks Opus 5.5 from the open model list and asks why checkout got slow
+after Friday's release; the task is in Steve's sidebar on his phone at once;
+Opus answers with a native card (checkout p95 at 1.43s, up 1.7×, 47 DB queries a
+request where there were 3, a stacked chart of the last five releases, an N+1
+query in `loadLineItems()`, and Fix the N+1 query, Revert v2.14 and Show the diff
+buttons); Steve opens the task on his phone and taps Fix the N+1 query; Opus
+hands the fix to a subtask, and a "Checkout p95 — fixed" card (830ms, −42%,
+3 queries, tests and benchmark passed) ends the take on both screens. The window and the phone
+screen are separate tracks on the cut's 60fps clock, 2,524 frames (42.07s), so
+frame i of each is frame i of the composed movie; the window tracks carry its
+soundtrack and its traffic lights. The cut drops 5 freezes (74 frames; `edits`
+in `take.json`, which also lists what is staged). Every track has a keyframe
+every second, at the same frames.
 The last 0.6s dissolves into frame 0, so the loop has no seam. `take.json` holds the cues;
 `captions.vtt` holds the composed movie's captions, which the hero does not show.
 
+`take.json` and `captions.vtt` are the exports byte for byte; the tracks are
+re-encoded here. The window was recorded at 2912×1800, which at 60fps is past
+H.264 level 5.1 (20,566 macroblocks a frame, 1.23M a second against 983,040),
+and the exports' 30fps cuts and 60fps phone were sized for the recording, not
+the page: a 390px phone draws the window 439px wide (1,317 device px at 3×) and
+the phone's screen at most 144px (432 device px, focused), and a 1440×900 page
+the screen at 223px focused (446 device px at 2×; about 255px beside the
+largest, 968px window). At those sizes the exports averaged
+2.41 Mbps for a wide screen and 1.38 Mbps for a phone, and on a 2 Mbps link the
+phone fell 5–7s behind the window for the whole first loop. Each track is
+re-encoded from its export's CRF 16 H.264 with the export's own settings
+(`scripts/demo/lib/split.mjs`: SVT-AV1 preset 5 CRF 30 and x264 slow CRF 16
+level 5.1, a keyframe every second, no scene cuts, the same colour tags),
+scaled with Lanczos: the window to 2266×1400 at 60fps (2.3× its largest 968px)
+and 1456×900 at 30fps (1.1× a 390px phone's), the phone to 804×1748 at 60fps
+(two thirds, 1.6× the most a wide page draws) and 604×1314 at 30fps (1.4× a
+phone's). That is 1.90 and 1.01 Mbps for the AV1 window and phone together. Against the
+60fps export scaled the same way, the window's AV1 scores SSIM 35.1 dB at 60fps
+and 33.9 dB at 30fps (luma). The WebM soundtrack is
+Opus at 96 kb/s from the export's AAC, and the WebP posters are frame 0 of the
+60fps cuts at quality 94. `take.json`'s `files` still lists the exports' sizes.
+
 | Asset | Encoding | Size |
 | --- | --- | --- |
-| `desktop.webm` / `.mp4` | AV1 + Opus / H.264 High 5.1 + AAC, 2266×1400, 60fps | 4,919,048 / 5,866,070 bytes |
-| `desktop-30.webm` / `.mp4` | AV1 + Opus / H.264 High 5.1 + AAC, 1812×1120, 30fps | 2,044,892 / 3,342,521 bytes |
-| `phone.webm` / `.mp4` | AV1 / H.264 High 5.1, 1206×2622, 60fps | 4,986,139 / 7,342,738 bytes |
-| `phone-30.webm` / `.mp4` | AV1 / H.264 High 5.1, 964×2098, 30fps | 2,372,987 / 4,174,951 bytes |
-| `desktop-poster.webp`, `phone-poster.webp` | frame 0 | 112,996 / 107,798 bytes |
-| `poster/desktop-{1133,2266}.avif`, `poster/desktop-30-{906,1812}.avif` | frame 0, AVIF | 20,494 / 57,623, 19,067 / 44,570 bytes |
-| `poster/phone-{603,1206}.avif`, `poster/phone-30-{482,964}.avif` | frame 0, AVIF | 17,420 / 43,773, 16,788 / 40,753 bytes |
+| `desktop.webm` / `.mp4` | AV1 + Opus / H.264 High 5.1 + AAC, 2266×1400, 60fps | 5,731,734 / 6,203,571 bytes |
+| `desktop-30.webm` / `.mp4` | AV1 + Opus / H.264 High 5.1 + AAC, 1456×900, 30fps | 2,590,854 / 3,435,680 bytes |
+| `phone.webm` / `.mp4` | AV1 / H.264 High 5.1, 804×1748, 60fps | 4,248,466 / 6,512,404 bytes |
+| `phone-30.webm` / `.mp4` | AV1 / H.264 High 5.1, 604×1314, 30fps | 2,705,978 / 4,364,916 bytes |
+| `desktop-poster.webp`, `phone-poster.webp` | frame 0 | 79,402 / 66,072 bytes |
+| `poster/desktop-{1133,2266}.avif`, `poster/desktop-30-{728,1456}.avif` | frame 0, AVIF | 20,785 / 49,845, 9,396 / 28,648 bytes |
+| `poster/phone-{402,804}.avif`, `poster/phone-30-{302,604}.avif` | frame 0, AVIF | 10,965 / 33,695, 9,804 / 20,583 bytes |
+
+The previous take, team take 11 (52.0s; Kirill asks for an animated waveform,
+Steve answers "narrower, five bars max"), stays in
+`public/video/happy-one/team-take11/`.
 
 **The first screen is the stills.** Each movie has its frame 0 drawn under it
 (`Still` in `src/HappyOneDemo.tsx`): the AVIFs above, from which the browser
 takes the smallest sharp enough for the width the page draws it at, with the
-WebP poster for browsers without AVIF; the same still is the movie's `poster`, so
-native controls (reduced motion, Save-Data) never show a dark box. The window's
-is the page's LCP image and loads at high priority. Both movies are
+WebP poster for browsers without AVIF; once native controls show (reduced motion,
+Save-Data, a pointer on the movie), the same still becomes the movie's `poster`, so
+they never show a dark box. Not before: set at the start, it fetched the still a
+second time on the first screen's network. The window's still loads at high
+priority; on phones the page's LCP is the Grain Gradient's top right corner. Both movies are
 `preload="none"` until the page has loaded and is idle, and load only if they
 will play; they then play over the stills from the same frame. Each still is
 encoded from its own cut's YUV frame 0, natively and at exactly half size,
@@ -61,9 +95,9 @@ still() { # source width|native out
   ffmpeg -y -i "$1" -frames:v 1 $scale -c:v libaom-av1 -still-picture 1 -crf 20 -cpu-used 2 $T "poster/$3"
 }
 still desktop.webm 1133 desktop-1133.avif; still desktop.webm native desktop-2266.avif
-still desktop-30.webm 906 desktop-30-906.avif; still desktop-30.webm native desktop-30-1812.avif
-still phone.webm 603 phone-603.avif; still phone.webm native phone-1206.avif
-still phone-30.webm 482 phone-30-482.avif; still phone-30.webm native phone-30-964.avif
+still desktop-30.webm 728 desktop-30-728.avif; still desktop-30.webm native desktop-30-1456.avif
+still phone.webm 402 phone-402.avif; still phone.webm native phone-804.avif
+still phone-30.webm 302 phone-30-302.avif; still phone-30.webm native phone-30-604.avif
 ```
 
 The iPhone frame is `device/iphone-16-pro-black-{480,720,1406}.webp` (6,850 /
@@ -80,21 +114,52 @@ Screens wider than 700px get 60fps: the AV1, or the H.264 in browsers without
 AV1 (Macs before M3). The H.264 is level 5.1 with 5 reference frames, which
 hardware decoders take at 60fps. Phones get the 30fps cut.
 
-The phone comes forward once, for Steve's part: from `phone-forward`, just
-before he opens the task, to the second `phone-tuck`, when he is back on his
-sidebar, frames 2023–2833 (33.72–47.22s). The composed movie also brings it
-forward as the task arrives (`phoneStates` in `take.json`, 9.45–12.95s); Kirill
-wants the page's phone beside the window then, so `phoneFocus` leaves that out.
+The phone comes forward twice. First for Steve's part: from `phone-forward`,
+just before he opens the task, to the second `phone-tuck`, when he has tapped
+Fix the N+1 query and is back on his sidebar, frames 1412–1832 (23.53–30.53s).
+Then for the fixed card on both screens: from `verified`, frame 2249 (37.48s),
+to frame 2470 (41.17s). The phone's 850ms tuck then ends at 42.02s, in the
+loop's dissolve, so the movie wraps to frame 0 with the phone already beside
+the window. The composed movie also brings it forward as the task arrives
+(`phoneStates` in `take.json`, 9.37–12.58s); Kirill wants the page's phone beside
+the window then, so `phoneFocus` leaves that out.
 
-The loop was checked in headless Chromium by drawing both movies every animation
+Team take 11's loop was checked in headless Chromium by drawing both movies every animation
 frame from 1.2s before the end to 1.5s after the wrap, on the 60fps AV1 and the
 60fps H.264 at 1440px and the 30fps AV1 at 390px: at the wrap the window changes
 by at most 0.1 of 255 per channel and the phone by at most 0.07, no more than
 between two frames of the dissolve (up to 0.57), and no `emptied`, `loadstart`,
 or `abort` event brings a poster back. Frame for frame, each of the eight tracks'
-last frame is within 0.54 of its first. Under software decoding the 30fps phone
-track sometimes falls more than 120ms behind; the page then re-aligns it and it
-shows its last decoded frame until it catches up, at the wrap as anywhere else.
+last frame is within 0.54 of its first.
+
+**Keeping the phone on the window's clock.** A phone that drifts is steered, not
+seeked: on each `timeupdate` it plays up to 20% faster or slower than the window,
+in proportion to the drift, and at its normal rate within 30ms. It seeks only for
+a drift over 0.75s, the loop, or a visitor scrubbing the window, and a catch-up
+seek aims ahead by as long as its last seek took and goes only where the phone
+has already loaded; short of that the phone plays on at 1.2× until it is close.
+A seek past the loaded data waited seconds for it on a slow link, restarted the
+download, and left the phone further behind (the exports at 2 Mbps: seven seeks
+of 1.6–6.1s, the phone still for 17s). A seek is never restarted while one is
+running, and the steer is set again if anything else changed the phone's rate. Until November 2026 every `timeupdate` (about every 250ms) re-seeked
+a phone more than 120ms behind, also while its last seek was still running; a seek
+slower than that never finished, and the phone froze on its last frame for seconds.
+Team take 11's phone tracks had keyframes 250 frames apart (4.17s at 60fps, 8.33s
+at 30fps), so a seek late in a GOP decoded up to 250 frames, and the phone's busiest
+part, 32–48s (1.6–2.3 Mbps in `phone.mp4`, three times the rest), was the one it came
+forward for. Headless Chromium on a 2 Mbps link froze the phone for 2.5s with 11
+seeks, 10 of them restarting the last; with the steering it made none and never
+froze, and after a 600ms stall mid-focus, in Chromium and WebKit, at 390px and
+1512px and with software decoding, it was back within 30ms in about a second.
+Gen UI take 3 has a keyframe every second in every track, so a seek decodes at
+most 60 frames. With the tracks above, headless Chromium on a 2 Mbps link
+(150ms latency) and WebKit, at 390px and 1512px, from the first frame through
+both focus intervals and the loop: no catch-up seek, no frozen half-second, the
+phone within 20–30ms of the window (median), back within 30ms of it 1–1.5s
+after a 600ms stall in either interval, the phone forward at 23.53–30.53s
+and 37.48–41.17s (sampled every 0.5s), and at the wrap one seek to 0 (10–270ms). Each track's last
+frame is within 0.55 of its first per channel for the window, and 1.4–1.9 for
+the phone, as in the exports (0.29–0.49 and 1.3–1.8).
 
 That draft's own tracks, the v36 split of `v36-team-r13` (2200×1500 window), stay
 on `archive/homepage-video-sizing` and never landed on main. Their 60fps H.264
@@ -106,21 +171,26 @@ the traffic lights in; the page sizes the window from its `width`/`height`.
 `DEMO_TAKE.phone` is a movie or a still (`kind: 'still'`). The screen fills the
 iPhone 16 Pro frame's 1206×2622 aperture and is cropped to it, so any iPhone
 screen recording fits. `follows: true` puts a phone movie on the window's clock
-(play, pause, seek, rate, drift over 120ms, the loop); `follows: false` loops it
-on its own and only pauses with the window. `phoneFocus` is the one interval, in
-seconds of the window movie, while the phone comes forward; leave it out and the
-phone stays parked. A take's `phoneStates` may bring it forward more than once;
-pick the interval with Kirill. Sources are tried in order, each with an optional `media`
+(play, pause, seek, rate, drift, the loop); `follows: false` loops it
+on its own and only pauses with the window. `phoneFocus` is the interval, or a list of
+intervals, in seconds of the window movie, while the phone comes forward; leave it
+out and the phone stays parked. A take's `phoneStates` may bring it forward more
+than once; pick the intervals with Kirill, and end one before the loop's dissolve
+so the movie wraps with the phone parked. Sources are tried in order, each with an optional `media`
 query; screens wider than 700px try the 60fps AV1, then the 60fps H.264, and
 everything else the 30fps AV1, then the 30fps H.264. Encode H.264 at `-level
 5.1` and check the reference frames fit it.
 
 **Geometry** (`src/happy-one-demo.css`). The window is as large as the first
-screen allows, from 36% to 84% of the page column and at most 968px. Above 700px
-the hidden header takes no room, "Happy" starts 32px from the top, and the download
-badge sits 20px under the window (`--one-hero-reserved` in `src/happy-home.css`
-counts the rest); with take 11 the window is 594px wide at 1015×637 and reaches
-968px at 1440×900. The phone is
+screen allows, from 36% of the page column to as wide as leaves the whole phone in
+view beside it (`65vw - 24px`), and at most 1100px, which still draws the 2266px
+movie at least a device pixel to a pixel on a 2x screen. Narrower than about 1200px
+it may still reach 760px (within 84% of the column), with the phone peeking in. Above 700px
+the hidden header takes no room, "Happy" starts 32px from the top, and the row of
+download badges (the desktop download and both stores) sits 20px under the window
+(`--one-hero-reserved` in `src/happy-home.css` counts the rest); with a 2266×1400
+take the window is 619px wide at 1015×637, 742px at 1280×720, 912px at 1440×900, and
+1100px at 1728×1117. The phone is
 84% of the window's height. Where the screen ends before the phone does, it keeps
 55% in view and peeks in from the edge, which the site shell clips. At 700px and
 below the window's left edge is 8px from the screen's and its right edge 8% in, and
@@ -296,85 +366,55 @@ existing 47 tests and production build pass.
 
 ## Regenerating the social preview
 
-This is an agent-run screenshot recipe, not a production script. The ordinary
-page's headline is `HOME_HEADLINE` in `src/homeVariants.ts`; `?preview=og` renders the same
-headline, “Happy” with “One place for you, your team, and your agents.” under it, on the
-card's own Grain Gradient (`CARD_SURFACE` in `src/GrainGradient.tsx`). Every route without its own card (all but
-the desktop docs, whose cards come from `notes/og/cards.py`) uses
-`/og/happy-home-v29.png` as its social image, served with `?v=` and
-`SOCIAL_IMAGE_VERSION` from `src/siteMetadata.ts` so link previews refetch;
-`happy-harness-v22`–`v26` and `happy-home-v27` stay for old shares.
+Every route without its own card (all but the desktop docs, whose cards come from
+`notes/og/cards.py`) shares `/og/happy-home-v31.png`, served with `?v=` and
+`SOCIAL_IMAGE_VERSION` from `src/siteMetadata.ts` so link previews refetch.
+`/`, and `/desktop/`, `/happy2/` and `/tmp/happy-one/`, which redirect there, also carry
+`/video/happy-home-og.mp4` as `og:video` (`homepageSocialVideo`), which iMessage and Discord
+play in the preview; see `docs/og-video.md`. The card is the video's first frame.
+`happy-harness-v22`–`v26`, `happy-home-v27` and `happy-home-v29` stay for old shares.
 
-The v29 card follows the App Store and Google Play screenshots
-(`packages/store-assets/` in slopus/happy, “All platforms” last): a bold
-headline, the app window large, the gradient full. On the left, “Happy” in bold,
-its line in semibold on three lines, “Free and open source”, and GitHub stars;
-on the right the team take 11 window, frozen at 3.2 seconds with the model list
-open and Opus hovered, cropped to the left 79% of the recording so the chat's
-empty right is gone, and the phone standing over that cut as in the hero, on the
-same clock. The model list, the card's subject, sits in the recording at the
-chat's right edge under the phone; the explicit `picker` mode of `HappyOneDemo`
-draws it again 80px to the left from a third copy of the window's movie, clipped
-to the list, over the chat's own colour (`.one-social-picker`). Behind them, the homepage's light palette in `CARD_SURFACE`:
-colour edge to edge, with none of the plain base left between bands, so no pale slivers show.
+The v31 card keeps the homepage's left column: “Happy” in bold, its line plain on three
+lines (“All-in-one workspace / for you, your agents, / and your team.”, as Kirill set it: the
+bracketed run would not fit), “Free and open source” with the GitHub mark and stars, and
+“macOS · Windows · Linux · iOS · Android”. On the right, Gen UI take 3, each screen at its own moment so the two never show
+the same thing: Kirill's window from 37.6 seconds at 0.85× the app's CSS px, just after the fix
+is verified (the sidebar's bots and tasks, the subtask's report and the Verified card in the
+task's chat), running off the card's top, right and bottom edges; and Steve's phone to the side
+from 29.5 seconds, just after he tapped **Fix the N+1 query** under the agent's chart. Behind
+them, the homepage's light palette in `CARD_SURFACE`. The video plays both on for 3.8 seconds:
+the window's agent says it is ready to open a PR, the phone's task starts the fix's subtask; the
+gradient drifts out and back; the last half second dissolves into the first frame, so the loop
+has no seam (SSIM 0.985).
 
-1. Read the current public `https://api.github.com/repos/slopus/happy` response.
-   Update the dated snapshot in `src/happyOneGithubStars.ts` using
-   `stargazers_count` (24,834 / 24k on 2026-11-25). The header and screenshot
-   both link to the **original** `https://github.com/slopus/happy` repository.
-   Download “All Releases” deliberately still links to `happy-desktop`.
-2. Build the website. Open `/?preview=og` in Chromium at
-   **1200×630 CSS pixels**, device scale factor **2**, light colour scheme,
-   without reduced motion: with it the page keeps the gradient's still, two
-   corners, instead of the card's field. The shader draws only on a GPU: launch
-   Chromium with full access (on a Mac, `--use-angle=metal`) and check that
-   WebGL reports the GPU, not SwiftShader, and that `<html>` has
-   `data-grain="shader"`; wait for `.home-grain > canvas[data-painted]`, then
-   turn reduced motion on, which pauses the gradient and the movies. Use the registered workspace preview service; if that environment
-   cannot start one, fulfill browser requests directly from the built `dist/`
-   files without opening a listener. Do not change or restart the product app.
-3. The explicit `preview=og` flag mounts the GitHub/stars line and selects the
-   fixed social-card composition in `src/happy-one-preview.css`. Without the
-   flag, the extra hero line is not mounted and the normal layout is unchanged.
-   The headline is the hero's: “Happy”, then its line on two lines.
-   The copy starts at x=52px in a 250px column, vertically centred; the
-   window (the 880px recording, 695px of it shown) starts at 328,45 and the
-   phone, 244px wide, at 935,120. The tagline must end at least 20px short of
-   the window. Do not stack the demo below the headline in this mode.
-   Wait for the self-hosted fonts (`document.fonts.ready`) and the video. When
-   fulfilling requests from `dist/` yourself, answer Range requests with 206, or
-   the movie is not seekable and stays on frame 0. Do not capture
-   fallback fonts, posters, loading indicators, or browser playback controls.
-4. Freeze the `.one-demo video` (the window; the phone seeks with it) at
-   **3.2 seconds** of team take 11: pause it, set `controls = false`, and set
-   `currentTime = 3.2`. If the movie is still unloaded on its still,
-   set `preload = 'auto'` and call `load()` before seeking, and seek the phone's
-   movie and the `.one-social-picker video` to the same time the same way. Zoom
-   in on the list's edges at 2×: no letters or field edges of the chat may show
-   beside it. The model list is open with Opus hovered; at 2.8s the
-   pointer is still on Codex. The menu is open from 0 to 4.22s (the pointer scans
-   the list from 1.8s; Opus picked at 4.22s), so check the frame again whenever
-   the take changes. Wait until it is paused, not seeking, decode-ready,
-   and at the target; then wait two animation frames. Keep the pointer away
-   from the video.
-5. Capture the full 1200×630 viewport at 2× (2400×1260 bitmap), then downsample
-   once to **1200×630 PNG**. Save a new versioned filename under `public/og/`
-   rather than overwriting a cached social image. Inspect it personally: full
-   headline, “Free and open source”, GitHub count, caption, and model list
-   must be visible, with no playback chrome.
-6. Point both `src/siteMetadata.ts` and `scripts/generate-static-routes.mjs` at
-   the new image, keeping the title capitalization above and the existing
-   description. `/` is the public page and stays indexable; the `/desktop/`,
-   `/happy2/`, and `/tmp/happy-one/` redirect pages are `noindex`.
-   Set matching width/height and descriptive alt text. Rebuild and inspect the
-   generated `dist/index.html`: crawlers must get correct Open
-   Graph and Twitter image tags without running JavaScript. Check that normal
-   navigation restores other routes' image metadata.
-7. Verify the ordinary page still has no `.one-social-stars`, and the header
-   repository/count, centered downloads, and playback still work.
-   Publish only when requested. After deployment, verify the live HTML and the
-   image URL; messaging apps may keep a previously cached preview until they
-   re-fetch the page.
+1. Read the current public `https://api.github.com/repos/slopus/happy` response and
+   update the dated snapshot in `src/happyOneGithubStars.ts` from `stargazers_count`
+   (24,895 / 24k on 2026-11-29).
+2. Render both from the take's split exports (happy-desktop's
+   `.context/takes/<take>/composed/split/`: `desktop.mp4` at 2912×1800, `phone.mp4` at
+   1206×2622), on the Mac's GPU:
+
+   ```sh
+   PLAYWRIGHT=/path/to/playwright/index.mjs node notes/og/home-card.mjs /path/to/split
+   ```
+
+   It writes the card, 1200×630 PNG drawn at 2× and scaled down once, and the video,
+   1200×630 H.264 yuv420p at 30fps, fast-start, silent (`CRF`, default 20: about 360 KB).
+   When the take changes, check `START` and the crop (`DESKTOP`, in the app's CSS px)
+   against its frames: the tapped button and Steve's message must be on the phone at frame
+   0, and the subtask must arrive inside the loop.
+3. Inspect the card at full size and frames of the video: the full headline, the stars,
+   the platforms on one line, the tapped button, and no cut letters at the panel's edges.
+   Compare the last frame with the first (SSIM above 0.95).
+4. A new cut gets new file names (`happy-home-v32.png`, a new video name): previews are
+   cached by URL. Point `defaultSocialImage` and `homepageSocialVideo` in
+   `src/siteMetadata.ts` and the og:image, twitter:image, alt and og:video tags in
+   `index.html` at them, bump `SOCIAL_IMAGE_VERSION` and the `?v=` in `index.html`, and
+   rebuild. The build fails unless the homepage and its redirect pages carry the video
+   tags, the MP4 is H.264 with `moov` before `mdat` at the stated size, and card and video
+   together stay under 10 MB; every other page drops the video tags.
+5. Publish only when requested. After deployment, verify the live HTML and both URLs;
+   messaging apps may keep a previously cached preview until they re-fetch the page.
 
 ## Previous verified take: v19-r3
 

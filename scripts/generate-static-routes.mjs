@@ -112,6 +112,9 @@ function htmlForPage({
     html = replaceMeta(html, 'name', 'twitter:image:alt', socialImage.alt)
   }
   // A page with a video plays it in iMessage, Discord and Telegram previews; see docs/og-video.md.
+  // index.html carries the homepage's, so every other page drops them first.
+  html = replaceMeta(html, 'property', 'og:type', 'website')
+  html = html.replace(/\n *<meta property="og:video[^>]*\/>/g, '')
   if (socialVideo) {
     html = replaceMeta(html, 'property', 'og:type', 'video.other')
     const tags = socialVideoTags(socialVideo).map(([property, content]) => `<meta property="${property}" content="${escapeHtml(content)}" />`)
@@ -401,8 +404,11 @@ const homepage = withAppMarkup(baseHtml, prerendered('/'))
 if (textOfHtml(homepage.match(/<h1[\s>][\s\S]*?<\/h1>/)?.[0] ?? '').trim() !== 'Happy') {
   throw new Error('dist/index.html should render the homepage heading "Happy"')
 }
-if (!homepage.includes('<p class="one-hero-tagline">One place for you, your team, and your agents.</p>')) {
-  throw new Error('dist/index.html should render "One place for you, your team, and your agents." under the heading, plain')
+// The line under it: the team clause its optional aside, the brackets hidden from screen readers.
+const tagline = homepage.match(/<p class="one-hero-tagline">[\s\S]*?<\/p>/)?.[0] ?? ''
+if (textOfHtml(tagline) !== 'All-in-one workspace for you, your agents[, and your team].'
+  || textOfHtml(tagline.replace(/<span class="one-bracket" aria-hidden="true">[[\]]<\/span>/g, '')) !== 'All-in-one workspace for you, your agents, and your team.') {
+  throw new Error('dist/index.html should render "All-in-one workspace for you, your agents[, and your team]." under the heading, its brackets aria-hidden')
 }
 await writeFile(path.join(distRoot, 'index.html'), homepage)
 
@@ -442,6 +448,11 @@ await writeRoute('desktop', redirectHtml('/'))
 await writeRoute('happy2', redirectHtml('/'))
 // The page was reviewed unlisted at this URL before it became the homepage.
 await writeRoute('tmp/happy-one', redirectHtml('/'))
+// The homepage and its old URLs preview as its video (homepageSocialVideo in src/siteMetadata.ts).
+const homeCard = await readFile(path.join(distRoot, defaultSocialImage.path))
+for (const route of ['/', '/desktop/', '/happy2/', '/tmp/happy-one/']) {
+  await assertSocialVideo(route, await readFile(path.join(distRoot, route, 'index.html'), 'utf8'), metadataForPath('/').socialVideo, homeCard.length)
+}
 
 // GitHub Pages answers /model-benchmarks with a redirect to /model-benchmarks/, so that is the canonical.
 await writeRoute('model-benchmarks', htmlForPage(metadataForPath('/model-benchmarks/')))

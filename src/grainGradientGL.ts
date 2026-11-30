@@ -40,6 +40,9 @@ export type GrainFrame = {
   zone: Zone
 }
 
+/** A piece's grain, baked once: the colour moves over it, the grain stays. */
+export type BakedGrain = { texture: WebGLTexture; piece: Rect }
+
 /** The palette's five colours, base first, as six-digit hex. */
 export type GrainPalette = readonly string[]
 
@@ -55,7 +58,8 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
 
 /**
  * The Grain Gradient's program in `gl`, whose canvas each draw sizes to its piece. Undefined if
- * it does not compile.
+ * it does not compile. A piece drawn once is drawn in one pass; one that moves bakes its grain
+ * into a texture first (`bake`), and each of its frames then works out only the colour's shape.
  */
 export function grainProgram(gl: WebGLRenderingContext, canvas: { width: number; height: number }) {
   const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource)
@@ -80,12 +84,23 @@ export function grainProgram(gl: WebGLRenderingContext, canvas: { width: number;
   const ends = at('u_ends')
   const corners = at('u_corners')
   const shape = at('u_shape')
+  const pass = at('u_pass')
   const colors = ['u_colorBack', 'u_color0', 'u_color1', 'u_color2', 'u_color3'].map(at)
   gl.useProgram(program)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
   gl.enableVertexAttribArray(position)
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0)
+  // The baked grain is read from unit 0.
+  gl.uniform1i(at('u_grain'), 0)
+  gl.activeTexture(gl.TEXTURE0)
+
+  // Where the piece sits in the page; the grain needs nothing else.
+  const placePiece = (piece: Rect) => {
+    gl.viewport(0, 0, piece.width, piece.height)
+    gl.uniform2f(resolution, piece.width, piece.height)
+    gl.uniform2f(origin, piece.x, piece.y)
+  }
 
   return {
     /** False, and nothing set, unless all five are six-digit hex. */
@@ -97,14 +112,46 @@ export function grainProgram(gl: WebGLRenderingContext, canvas: { width: number;
       })
       return true
     },
-    draw({ piece, shape: current, ratio, width, height, time: seconds, zone: rows }: GrainFrame) {
+    /**
+     * The grain of `piece`, baked into a texture of its size, or undefined if this GPU cannot
+     * draw into one. Free it with `release`.
+     */
+    bake(piece: Rect): BakedGrain | undefined {
+      const texture = gl.createTexture()
+      const framebuffer = gl.createFramebuffer()
+      if (texture === null || framebuffer === null) return undefined
+      gl.bindTexture(gl.TEXTURE_2D, texture)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, piece.width, piece.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+      for (const name of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, name, gl.NEAREST)
+      for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, gl.CLAMP_TO_EDGE)
+      // A texture drawn into while bound for sampling is a feedback loop, and WebGL skips the draw.
+      gl.bindTexture(gl.TEXTURE_2D, null)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
+      const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE
+      if (complete) {
+        placePiece(piece)
+        gl.uniform1f(pass, 1)
+        gl.drawArrays(gl.TRIANGLES, 0, 3)
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      gl.deleteFramebuffer(framebuffer)
+      if (complete) return { texture, piece }
+      gl.deleteTexture(texture)
+      return undefined
+    },
+    release(grain: BakedGrain) {
+      gl.deleteTexture(grain.texture)
+    },
+    /** A frame of `frame.piece` into the canvas: from its baked `grain` if given, else in one pass. */
+    draw({ piece, shape: current, ratio, width, height, time: seconds, zone: rows }: GrainFrame, grain?: BakedGrain) {
       if (canvas.width !== piece.width || canvas.height !== piece.height) {
         canvas.width = piece.width
         canvas.height = piece.height
       }
-      gl.viewport(0, 0, piece.width, piece.height)
-      gl.uniform2f(resolution, piece.width, piece.height)
-      gl.uniform2f(origin, piece.x, piece.y)
+      placePiece(piece)
+      gl.bindTexture(gl.TEXTURE_2D, grain?.texture ?? null)
+      gl.uniform1f(pass, grain ? 2 : 0)
       gl.uniform1f(scale, ratio)
       gl.uniform1f(time, seconds)
       gl.uniform4f(zone, ...rows)

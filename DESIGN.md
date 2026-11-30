@@ -168,7 +168,8 @@ The homepage is off-limits without explicit approval for the specific change. Ki
 - `src/DesktopApp.tsx`
 - `src/DownloadOptions.tsx`
 - `src/happy-one*.css`, `src/happy-home.css`
-- `src/GrainGradient.tsx`, `src/grainGradient*.ts`, `src/AnimatedEmoji.tsx`
+- `src/GrainGradient.tsx`, `src/grainGradient*.ts`
+- `src/HomeFeatureDemos.tsx`, `src/ClusterCard.tsx`, `src/home-feature-demos.css`
 - `src/homeVariants.ts`, `src/homeVariantsDev.ts`, `src/homeVariantsDev.css`, `src/HomeVariantSwitcher.tsx`
 - `src/StoreButtons.tsx`
 - `index.html`

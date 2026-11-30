@@ -14,8 +14,11 @@ export type Headline = {
   kicker?: string
 }
 
-/** Kirill's line under the name, plain. */
-export const HOME_HEADLINE: Headline = { lines: ['Happy'], sub: 'One place for you, your team, and your agents.', name: true }
+/** Kirill's line under the name: the solo sentence first, the team as its optional aside. */
+export const HOME_HEADLINE: Headline = { lines: ['Happy'], sub: 'All-in-one workspace for you, your agents[, and your team].', name: true }
+
+/** A line as plain text, without its accent marks or brackets: for titles, descriptions, and labels. */
+export const plainLine = (line: string) => line.replace(/[*[\]]/gu, '')
 
 
 /** The native start screens' palette (happy-home.css). */

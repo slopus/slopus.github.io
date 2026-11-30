@@ -18,15 +18,22 @@ export interface PageMetadata {
  * Every page without its own card shares it, the original CLI docs included.
  */
 export const defaultSocialImage = {
-  path: '/og/happy-home-v29.png', width: 1200, height: 630,
-  alt: 'Happy, One place for you, your team, and your agents, Free and open source, and 24k GitHub stars, beside a large Happy Desktop window with the model list open and Opus hovered, and the Happy phone app over its edge, on the homepage’s lavender gradient.',
+  path: '/og/happy-home-v31.png', width: 1200, height: 630,
+  alt: 'Happy, All-in-one workspace for you, your agents, and your team, Free and open source, 24k GitHub stars, and macOS, Windows, Linux, iOS and Android, beside Happy Desktop’s window, its sidebar of bots and tasks and a task’s chat where the agent’s fix is verified, and the Happy phone app, where Steve has just tapped Fix the N+1 query under a chart of checkout latency by release, on the homepage’s lavender gradient.',
 } as const
+
+/**
+ * The homepage's preview video, whose first frame is defaultSocialImage: the gradient drifts, the
+ * agent works and the fix's subtask comes into the task list (notes/og/home-card.mjs). Only / and
+ * the pages that redirect there carry it; the pages that share the card do not.
+ */
+export const homepageSocialVideo = { path: '/video/happy-home-og.mp4', width: 1200, height: 630 } as const
 
 /**
  * X, Slack and iMessage cache a preview by its image URL. Bump this after redrawing the
  * cards, so links shared before show the new ones.
  */
-export const SOCIAL_IMAGE_VERSION = 14
+export const SOCIAL_IMAGE_VERSION = 16
 
 /** The absolute og:image and twitter:image URL of a card, with its cache-busting version. */
 export function socialImageUrl(image: Readonly<{ path: string }>) {
@@ -75,12 +82,11 @@ export function socialVideoTags(video: NonNullable<PageMetadata['socialVideo']>)
  * read for /, and scripts/generate-static-routes.mjs in sync.
  */
 export const homepageMetadata: PageMetadata = {
-  title: 'Happy — Open-Source Team App for Claude Code, Codex, Grok, Gemini',
+  title: 'Happy — All-in-one workspace for you, your agents, and your team',
   description:
-    'Happy Engineering (previously Happy Coder): the open-source app where a team and its Claude, Codex, Grok, and Gemini agents work together, on desktop and phone.',
+    'Run Claude, Codex, Grok, and Gemini on the plans you already pay for. Open source, runs on your machine, with iOS and Android apps and a shared server for your team.',
   canonicalPath: '/',
-  // The hero line, as on the card image.
-  socialTitle: 'One place for you, your team, and your agents.',
+  socialVideo: homepageSocialVideo,
 }
 
 /** The original Happy CLI docs. Kept at their URLs, in maintenance mode. */

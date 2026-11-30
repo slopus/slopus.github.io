@@ -35,6 +35,13 @@
  * tore the swells into spikes. The colour is whole in the first `u_zone.x` and
  * last `u_zone.z` px of the page and fades out over a further `u_zone.y` and
  * `u_zone.w`: the middle of the page is the base colour.
+ *
+ * The grain, and how sharply it cuts the bands, depend only on the device pixel,
+ * never on time: only the colour's shape moves. So a piece that moves is drawn in
+ * two passes, as the native apps do. `u_pass` 1 bakes the grain once into a
+ * texture, `added` and `aa` at 16 bits each; `u_pass` 2 draws a frame from it,
+ * with only the slow shape left to work out. `u_pass` 0 does both at once, for a
+ * frame drawn once.
  */
 export const grainGradientFragmentShader = `
 precision highp float;
@@ -43,6 +50,8 @@ uniform vec2 u_origin;
 uniform float u_ratio;
 uniform float u_time;
 uniform vec4 u_zone;
+uniform float u_pass;
+uniform sampler2D u_grain;
 uniform float u_width;
 uniform float u_height;
 uniform vec4 u_sides;
@@ -153,9 +162,34 @@ vec2 blob(vec2 css, vec2 corner, float radius, float t, float seed) {
   return rim(length(away), reach);
 }
 
+// The baked grain: added from GRAIN_LOW over GRAIN_SPAN and aa over AA_SPAN, each at 16 bits in
+// two 8-bit channels. Over 7 MP of the page, added ran from -.253 to .541 and aa up to 1.1. A frame
+// drawn from them differs from one drawn in one pass by at most 1 of 255, in under 0.25% of pixels.
+const float GRAIN_LOW = -.5;
+const float GRAIN_SPAN = 1.25;
+const float AA_SPAN = 2.;
+
+vec2 pack16(float v) {
+  float q = floor(clamp(v, 0., 1.) * 65535. + .5);
+  float high = floor(q / 256.);
+  return vec2(high, q - high * 256.) / 255.;
+}
+
+float unpack16(vec2 c) {
+  return (floor(c.x * 255. + .5) * 256. + floor(c.y * 255. + .5)) / 65535.;
+}
+
 void main() {
   // The page in device px, x from its left edge and y down from its top; and in CSS px.
   vec2 page = vec2(u_origin.x + gl_FragCoord.x, u_origin.y + u_resolution.y - gl_FragCoord.y);
+  vec2 grain_uv = page * .7;
+  if (u_pass == 1.) {
+    vec3 slow = vec3(fbm(.002 * grain_uv + 10.), fbm(.003 * grain_uv), fbm(.001 * grain_uv));
+    float added = grain(grain_uv, slow);
+    float aa = abs(grain(grain_uv + vec2(.7, 0.), slow) - added) + abs(grain(grain_uv - vec2(0., .7), slow) - added);
+    gl_FragColor = vec4(pack16((added - GRAIN_LOW) / GRAIN_SPAN), pack16(aa / AA_SPAN));
+    return;
+  }
   vec2 css = page / u_ratio;
   float fade = max(1. - smoothstep(u_zone.x, u_zone.x + u_zone.y, css.y), smoothstep(u_height - u_zone.z - u_zone.w, u_height - u_zone.z, css.y));
   float t = .1 * (u_time + 7.);
@@ -171,17 +205,24 @@ void main() {
   float wavelength = u_shape.y;
 
   // Each side's reach wanders, so the band swells and thins down the page in a few big shapes,
-  // and the two sides do it differently.
-  float wave = mix(sideWave(css.y, wavelength, t, 0.), sideWave(css.y, wavelength, t, 1.), right);
-  vec2 side = mix(u_sides.xy, u_sides.zw, right);
-  float margin = max(.5 * width - u_shape.x, 0.);
-  vec2 colour = rim(edge, margin * clamp(side.x + side.y * wave, 0., .92));
+  // and the two sides do it differently. A surface without sides or ends skips their noise.
+  vec2 colour = vec2(0.);
+  if (any(notEqual(u_sides, vec4(0.)))) {
+    float wave = mix(sideWave(css.y, wavelength, t, 0.), sideWave(css.y, wavelength, t, 1.), right);
+    vec2 side = mix(u_sides.xy, u_sides.zw, right);
+    float margin = max(.5 * width - u_shape.x, 0.);
+    colour = rim(edge, margin * clamp(side.x + side.y * wave, 0., .92));
+  }
 
   // The page's top and bottom, deepest at the sides and shallow over the middle.
-  float across = snoise(vec2(css.x / (1.3 * wavelength) + 3., t));
   float valance = mix(.35, 1., outer);
-  colour = max(colour, rim(css.y, max(u_ends.x + u_ends.y * across, 0.) * valance));
-  colour = max(colour, rim(u_height - css.y, max(u_ends.z + u_ends.w * snoise(vec2(css.x / (1.3 * wavelength) - 9., t)), 0.) * valance));
+  if (any(notEqual(u_ends.xy, vec2(0.)))) {
+    float across = snoise(vec2(css.x / (1.3 * wavelength) + 3., t));
+    colour = max(colour, rim(css.y, max(u_ends.x + u_ends.y * across, 0.) * valance));
+  }
+  if (any(notEqual(u_ends.zw, vec2(0.)))) {
+    colour = max(colour, rim(u_height - css.y, max(u_ends.z + u_ends.w * snoise(vec2(css.x / (1.3 * wavelength) - 9., t)), 0.) * valance));
+  }
 
   // The corners: the page's top two, and the bottom two at its end.
   colour = max(colour, blob(css, vec2(0., 0.), u_corners.x, t, 1.));
@@ -199,11 +240,19 @@ void main() {
   float shape = colour.x * mix(.75, 1.1, .5 + .5 * swell);
   float grained = colour.y;
 
-  vec2 grain_uv = page * .7;
-  vec3 slow = vec3(fbm(.002 * grain_uv + 10.), fbm(.003 * grain_uv), fbm(.001 * grain_uv));
-  float added = grain(grain_uv, slow);
+  float added;
+  float aa;
+  if (u_pass == 2.) {
+    vec4 baked = texture2D(u_grain, gl_FragCoord.xy / u_resolution);
+    added = GRAIN_LOW + GRAIN_SPAN * unpack16(baked.xy);
+    aa = AA_SPAN * unpack16(baked.zw);
+  } else {
+    vec3 slow = vec3(fbm(.002 * grain_uv + 10.), fbm(.003 * grain_uv), fbm(.001 * grain_uv));
+    added = grain(grain_uv, slow);
+    aa = abs(grain(grain_uv + vec2(.7, 0.), slow) - added) + abs(grain(grain_uv - vec2(0., .7), slow) - added);
+  }
   shape += grained * added;
-  float aa = grained * (abs(grain(grain_uv + vec2(.7, 0.), slow) - added) + abs(grain(grain_uv - vec2(0., .7), slow) - added));
+  aa *= grained;
   shape = clamp(shape - .5 / COUNT, 0., 1.);
   float totalShape = smoothstep(0., SOFTNESS + 2. * aa, clamp(shape * COUNT, 0., 1.));
   float mixer = shape * (COUNT - 1.);

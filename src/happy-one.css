@@ -31,8 +31,11 @@
 html[data-desktop-platform] .one-download-actions[data-platform='desktop'] .one-desktop-downloads { visibility: hidden; }
 html[data-desktop-platform='linux'] .one-download-actions[data-platform='desktop'] :is(.one-mac-architecture, .one-brew-command) { display: none; }
 .one-primary-download { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.one-mac-architecture { height: 20px; padding: 0; border: 0; border-radius: 0; background: transparent; color: #47645e; font: inherit; font-size: .82rem; line-height: 20px; cursor: pointer; }
-.one-mac-architecture:focus-visible { outline: 2px solid #183f38; outline-offset: 3px; border-radius: 2px; }
+/* The architecture as plain text, the native select transparent over it (DownloadOptions). */
+.one-mac-architecture { position: relative; display: block; height: 20px; color: #47645e; font-size: .82rem; line-height: 20px; white-space: nowrap; cursor: pointer; }
+.one-mac-architecture svg { display: inline-block; width: .62em; height: .38em; margin-left: .35em; vertical-align: .14em; }
+.one-mac-architecture > select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font: inherit; cursor: pointer; }
+.one-mac-architecture:has(> select:focus-visible) { outline: 2px solid #183f38; outline-offset: 3px; border-radius: 2px; }
 .one-desktop-downloads a { cursor: pointer; }
 .one-desktop-downloads a[aria-busy='true'] { cursor: progress; opacity: .7; }
 /* One centered mobile-badge row below the centered desktop installation controls; a screen too
@@ -46,10 +49,23 @@ html[data-desktop-platform='linux'] .one-download-actions[data-platform='desktop
 .one-store-download .store-stars { color: #d4a72c; letter-spacing: .03em; }
 .one-store-download .store-rating strong { color: #183f38; font-weight: 600; }
 /* Same height as the Homebrew strip beside them. */
-.one-download-actions { --store-badge-h: 46px; }
-.one-download-actions .store-button { flex: none; width: 148px; height: var(--store-badge-h); }
+.one-download-actions { --store-badge-w: 148px; --store-badge-h: 46px; --one-badge-gap: 1.75rem; }
+.one-download-actions .store-button { flex: none; width: var(--store-badge-w); height: var(--store-badge-h); }
+/* With the phone apps: the desktop download and both stores in one row, one badge gap apart, each
+   badge with its one line under it (the Mac architecture, the ratings). Every column is a badge
+   wide, so the badges are evenly spaced; the lines are centered under them and may overhang into
+   the gap. Where the three do not fit, the stores' pair goes under the desktop download. */
+.one-download-row { display: flex; flex-flow: row wrap; justify-content: center; align-items: flex-start; gap: var(--one-stack-gap, .75rem) var(--one-badge-gap); max-width: 100%; }
+.one-download-row > .one-mobile-downloads { gap: var(--one-stack-gap, .75rem) var(--one-badge-gap); }
+/* The line under each badge: one size, one 20px line box, one gap above it, so the architecture
+   and both ratings share a baseline. */
+@media (min-width: 701px) {
+  .one-download-row :is(.one-primary-download, .one-store-download) { width: var(--store-badge-w); gap: 6px; }
+  .one-download-row :is(.one-mac-architecture, .store-rating) { height: 20px; font-size: 11.5px; line-height: 20px; white-space: nowrap; }
+}
 .one-download-actions .one-desktop-button { display: block; padding: 0; border: 0; background: #000; cursor: pointer; }
-.one-desktop-button > img { display: block; width: 100%; height: 100%; }
+.one-desktop-button > picture { display: contents; }
+.one-desktop-button img { display: block; width: 100%; height: 100%; }
 .one-platform-links { display: flex; align-items: center; justify-content: center; color: #47645e; font-size: .82rem; line-height: 20px; white-space: nowrap; }
 .one-platform-links { gap: .9rem; }
 .one-platform-links a { display: inline-flex; align-items: center; gap: .35em; min-height: 44px; margin-block: -12px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: transparent; }
@@ -57,9 +73,9 @@ html[data-desktop-platform='linux'] .one-download-actions[data-platform='desktop
 .one-platform-icon[data-platform='linux'] { width: .63em; width: .875cap; }
 .one-platform-links a > svg { display: block; flex: none; width: .72em; height: .72em; width: 1cap; height: 1cap; }
 .one-platform-links a:hover { color: #183f38; text-decoration-color: currentColor; }
-/* With the phone apps (the homepage, blog posts), on every screen: the desktop download, the
-   stores right under it, the platforms row, then Homebrew or the SmartScreen note. */
-/* One gap from the desktop download to each store row and the platforms row (DesktopApp places them on the first screen). */
+/* With the phone apps (the homepage, blog posts), on every screen: the desktop download and the
+   stores in one row, the platforms row, then Homebrew or the SmartScreen note. */
+/* One gap from the badges' row to the platforms row (DesktopApp places them on the first screen). */
 .one-download-actions[data-other-platforms] { gap: var(--one-stack-gap, .75rem); }
 .one-download-actions[data-other-platforms] .one-other-platforms { margin-top: 0; }
 .one-desktop-extras { margin-top: var(--one-note-gap); }

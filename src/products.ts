@@ -3,8 +3,8 @@ export type ProductKey = 'happy' | 'desktop'
 /** What Happy is, in one line: under the homepage heading, in the footer, and first in the homepage descriptions. */
 export const HAPPY_DESCRIPTOR = 'Orchestrate Claude, Codex, Grok, Gemini and more in one app'
 
-/** The homepage hero's line: under the footer wordmark on every page (DESIGN.md, Positioning). */
-export const HAPPY_TAGLINE = 'One place for you, your team, and your agents.'
+/** The homepage hero's line, plain (its brackets dropped): under the footer wordmark on every page (DESIGN.md, Positioning). */
+export const HAPPY_TAGLINE = 'All-in-one workspace for you, your agents, and your team.'
 
 /** The community Discord, as linked from the happy and happy-desktop READMEs and the apps' help menus. */
 export const HAPPY_DISCORD = 'https://discord.gg/fX9WBAhyfD'

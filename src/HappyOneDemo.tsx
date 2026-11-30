@@ -1,9 +1,23 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { dataConnection, sparing } from './connection'
-import { DEMO_TAKE, type DemoMovie } from './happyOneDemoMedia'
+import { DEMO_TAKE, type DemoInterval, type DemoMovie } from './happyOneDemoMedia'
 import { useRevealedControls } from './revealedControls'
 import './happy-one-demo.css'
 
+
+/** A take's focus intervals, written as one interval or a list of them. */
+function intervals(focus: DemoInterval | readonly DemoInterval[] | undefined): readonly DemoInterval[] {
+  if (focus === undefined) return []
+  return typeof focus[0] === 'number' ? [focus as DemoInterval] : focus as readonly DemoInterval[]
+}
+
+/** Whether a movie has the data to show `time`. */
+function loadedAt(video: HTMLVideoElement, time: number) {
+  for (let index = 0; index < video.buffered.length; index++) {
+    if (time >= video.buffered.start(index) && time <= video.buffered.end(index)) return true
+  }
+  return false
+}
 
 function Sources({ movie }: { movie: DemoMovie }) {
   return movie.sources.map(({ src, type, media }) => <source key={src} src={src} type={type} media={media} />)
@@ -25,7 +39,7 @@ function Still({ movie, sizes, priority = false }: { movie: DemoMovie, sizes: st
 }
 
 /** The widest the page draws the window, the phone's screen, and its frame (happy-one-demo.css). */
-const WINDOW_SIZES = '(max-width: 700px) calc(115vw - 10px), min(968px, 76vw - 24px)'
+const WINDOW_SIZES = '(max-width: 700px) calc(115vw - 10px), (max-width: 1206px) min(760px, 76vw - 24px), min(1100px, 65vw - 24px)'
 const SCREEN_SIZES = '(max-width: 700px) 36vw, 260px'
 const FRAME_SIZES = '(max-width: 700px) 42vw, 300px'
 const FRAME = '/video/happy-one/device/iphone-16-pro-black'
@@ -77,13 +91,41 @@ export function HappyOneDemo({ reach, picker = false }: { reach?: RefObject<HTML
     let focused = false
 
     const focus = () => {
-      const [from, to] = take.phoneFocus ?? [Infinity, Infinity]
-      const now = main.currentTime >= from && main.currentTime < to
+      const now = intervals(take.phoneFocus).some(([from, to]) => main.currentTime >= from && main.currentTime < to)
       if (now !== focused) { focused = now; setPhoneFocused(now) }
     }
+    // How long the phone's last seek took: a seek to catch up aims that far ahead of the window.
+    let seekCost = 0
+    let seekStarted = 0
+    // The phone's rate over the window's: a little faster or slower steers out a small drift.
+    let steer = 1
+    const setRate = () => { if (companion && follows) companion.playbackRate = main.playbackRate * steer }
     const align = (force = false) => {
       if (!companion || !follows || companion.readyState < 1) return
-      if (force || Math.abs(companion.currentTime - main.currentTime) > 0.12) companion.currentTime = main.currentTime
+      // A seek is left to finish: seeking again restarts it, and one slower than the time between
+      // two timeupdates never finished, so the phone froze on its last frame (a 600ms stall did it
+      // on a slow network, and software decoding a long GOP).
+      if (companion.seeking && !force) return
+      const behind = main.currentTime - companion.currentTime
+      const target = Math.min(main.currentTime + (force || main.paused ? 0 : Math.min(seekCost, 1.5) * main.playbackRate), companion.duration || Infinity)
+      // A catch-up seek goes only where the phone has loaded: on a slow network a seek past that
+      // waited seconds for the data, restarted the download, and left the phone further behind.
+      if (force || (Math.abs(behind) > 0.75 && loadedAt(companion, target))) {
+        steer = 1
+        setRate()
+        seekStarted = performance.now()
+        companion.currentTime = target
+        return
+      }
+      const next = Math.abs(behind) < 0.03 ? 1 : 1 + Math.max(-0.2, Math.min(0.2, behind * 2))
+      // Also when something else set the phone's rate, so the steer is never only on paper.
+      const off = Math.abs(companion.playbackRate - main.playbackRate * steer) > 0.001
+      if (Math.abs(next - steer) >= 0.02 || (next === 1 && steer !== 1) || off) { steer = next; setRate() }
+    }
+    const onCompanionSeeked = () => {
+      if (seekStarted) seekCost = (performance.now() - seekStarted) / 1000
+      seekStarted = 0
+      follow()
     }
     const follow = () => {
       if (!companion) return
@@ -123,16 +165,6 @@ export function HappyOneDemo({ reach, picker = false }: { reach?: RefObject<HTML
       }, { timeout: 2000 })
     }
     const onPlaying = () => { follow(); warm() }
-    // Until it has a frame, a movie with controls showing draws a dark box: its poster is the
-    // still the page already drew, from the cache.
-    const posters = [main, companion].map(video => {
-      const still = video?.parentElement?.querySelector<HTMLImageElement>('.one-demo-still img')
-      if (!video || !still) return () => {}
-      const adopt = () => { if (still.currentSrc) video.poster = still.currentSrc }
-      if (still.complete) adopt()
-      else still.addEventListener('load', adopt, { once: true })
-      return () => still.removeEventListener('load', adopt)
-    })
     // The phone's movie loads with the window's, once that plays.
     const loadCompanion = () => {
       if (!companion || companion.preload !== 'none') return
@@ -142,7 +174,6 @@ export function HappyOneDemo({ reach, picker = false }: { reach?: RefObject<HTML
     const onPlay = () => {
       loadCompanion()
       align(true)
-      if (companion && follows) companion.playbackRate = main.playbackRate
       follow()
     }
     const onPause = () => {
@@ -153,7 +184,7 @@ export function HappyOneDemo({ reach, picker = false }: { reach?: RefObject<HTML
     }
     // Looping seeks the window back to the start, which brings the phone along.
     const onSeeking = () => { companion?.pause(); align(true); focus() }
-    const onRate = () => { if (companion && follows) companion.playbackRate = main.playbackRate }
+    const onRate = setRate
     // Also picks the phone back up if it stalled behind the window.
     const onTime = () => { focus(); align(); follow() }
     const onError = () => setError(true)
@@ -184,7 +215,7 @@ export function HappyOneDemo({ reach, picker = false }: { reach?: RefObject<HTML
     main.addEventListener('ratechange', onRate)
     main.addEventListener('timeupdate', onTime)
     companion?.addEventListener('canplay', follow)
-    companion?.addEventListener('seeked', follow)
+    companion?.addEventListener('seeked', onCompanionSeeked)
     lastSource.addEventListener('error', onError)
     document.addEventListener('visibilitychange', onVisibility)
     reducedMotion.addEventListener('change', onMotion)
@@ -197,7 +228,6 @@ export function HappyOneDemo({ reach, picker = false }: { reach?: RefObject<HTML
     observer.observe(figure.current!)
     return () => {
       disposed = true
-      posters.forEach(stop => stop())
       removeEventListener('load', rest)
       if (typeof cancelIdleCallback === 'function') cancelIdleCallback(idle)
       clearTimeout(idle)
@@ -215,12 +245,29 @@ export function HappyOneDemo({ reach, picker = false }: { reach?: RefObject<HTML
       main.removeEventListener('ratechange', onRate)
       main.removeEventListener('timeupdate', onTime)
       companion?.removeEventListener('canplay', follow)
-      companion?.removeEventListener('seeked', follow)
+      companion?.removeEventListener('seeked', onCompanionSeeked)
       lastSource.removeEventListener('error', onError)
       main.pause()
       companion?.pause()
     }
   }, [])
+
+  // Until it has a frame, a movie with controls showing draws a dark box: once they show, its
+  // poster is the still the page already drew. Not before: a poster set at the start was the
+  // hero still fetched a second time, on the first screen's network.
+  const controls = videoProps.controls
+  useEffect(() => {
+    if (!controls) return
+    const stops = [desktop.current, phone.current].map(video => {
+      const still = video?.parentElement?.querySelector<HTMLImageElement>('.one-demo-still img')
+      if (!video || !still) return () => {}
+      const adopt = () => { if (still.currentSrc) video.poster = still.currentSrc }
+      if (still.complete) adopt()
+      else still.addEventListener('load', adopt, { once: true })
+      return () => still.removeEventListener('load', adopt)
+    })
+    return () => stops.forEach(stop => stop())
+  }, [controls])
 
   // How far the page has carried the stage from where it rests toward the top: 0 to 1.
   useEffect(() => {

@@ -63,10 +63,13 @@ function buildInstallers(downloads: DesktopDownloads | null, build: DownloadBuil
   return build === 'channel' ? downloads : downloads?.[build]
 }
 
-function DownloadBadge({ platform }: { platform: Exclude<DesktopPlatform, 'desktop'> }) {
-  return (
-    <img src={`/img/happy-one/badges/${platform}.svg`} alt="" width="242" height="76" />
-  )
+/** An empty GIF: what a phone fetches for a badge it never shows. */
+const NOTHING = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+
+/** `phoneHidden`: phones leave this badge out (happy-one.css), so they never fetch it either. */
+function DownloadBadge({ platform, phoneHidden }: { platform: Exclude<DesktopPlatform, 'desktop'>; phoneHidden: boolean }) {
+  const badge = <img src={`/img/happy-one/badges/${platform}.svg`} alt="" width="242" height="76" />
+  return phoneHidden ? <picture><source media="(max-width: 700px)" srcSet={NOTHING} />{badge}</picture> : badge
 }
 
 /** Preview's links are Happy Nightly's, or the preview's own build of Happy, or the latest stable Happy. */
@@ -118,6 +121,28 @@ function DesktopDownloadLink({ platform, macArchitecture, downloads, channel = '
     {children}
     {message && <span className="one-download-sr" role="status">{message}</span>}
   </a>
+}
+
+const MAC_ARCHITECTURES: Record<MacArchitecture, string> = { arm64: 'Apple Silicon', x64: 'Intel' }
+
+/**
+ * The native select, transparent over its value as plain text: browsers place a select's text
+ * differently (Chrome a pixel low, Safari half a pixel high), and plain text shares the store
+ * ratings' baseline beside it in every browser.
+ */
+function MacArchitectureSelect({ label, value, onChange }: { label: string; value: MacArchitecture; onChange: (architecture: MacArchitecture) => void }) {
+  return (
+    <span className="one-mac-architecture">
+      <span aria-hidden="true">
+        {MAC_ARCHITECTURES[value]}
+        <svg viewBox="0 0 10 6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m1 1 4 4 4-4" /></svg>
+      </span>
+      <select aria-label={label} value={value}
+        onChange={event => { if (event.target.value === 'arm64' || event.target.value === 'x64') onChange(event.target.value) }}>
+        {Object.entries(MAC_ARCHITECTURES).map(([architecture, name]) => <option key={architecture} value={architecture}>{name}</option>)}
+      </select>
+    </span>
+  )
 }
 
 /** Show a preview platform only when the selected architecture has an installer. */
@@ -307,8 +332,9 @@ export function useDesktopDownloadSelection(channel: ReleaseChannel, macArchitec
 }
 
 /**
- * With the phone apps, as on the homepage, on every screen: the primary desktop download, the
- * stores directly under it, the row of every desktop platform, then Homebrew or the SmartScreen note.
+ * With the phone apps, as on the homepage, on every screen: the primary desktop download and the
+ * stores in one row (the stores under it where the row does not fit), the row of every desktop
+ * platform, then Homebrew or the SmartScreen note.
  */
 export function DownloadOptions({ macArchitecture, onMacArchitectureChange, id, channel = 'stable', releasesLink = true, mobile = true, analyticsLocation }: DownloadOptionsProps) {
   const { downloads, platform, primaryPlatform, primaryBuild, otherPlatforms } = useDesktopDownloadSelection(channel, macArchitecture)
@@ -322,13 +348,10 @@ export function DownloadOptions({ macArchitecture, onMacArchitectureChange, id, 
   const store = useSyncExternalStore(NO_SUBSCRIPTION, mobileStore, () => null)
   const primary = primaryPlatform && <div className="one-primary-download">
     <DesktopDownloadLink className="store-button one-desktop-button" platform={primaryPlatform} downloads={downloads} channel={channel} build={primaryBuild} macArchitecture={macArchitecture} button="primary">
-      <DownloadBadge platform={primaryPlatform} />
+      <DownloadBadge platform={primaryPlatform} phoneHidden={withMobile} />
     </DesktopDownloadLink>
-    {primaryPlatform === 'macos' && <select className="one-mac-architecture" aria-label={preview ? 'Preview Mac architecture' : 'Mac architecture'} value={macArchitecture}
-      onChange={event => { if (event.target.value === 'arm64' || event.target.value === 'x64') onMacArchitectureChange(event.target.value) }}>
-      <option value="arm64">Apple Silicon</option>
-      <option value="x64">Intel</option>
-    </select>}
+    {primaryPlatform === 'macos' && <MacArchitectureSelect label={preview ? 'Preview Mac architecture' : 'Mac architecture'}
+      value={macArchitecture} onChange={onMacArchitectureChange} />}
   </div>
   const extras = <>
     {primaryPlatform === 'windows' && <SmartScreenWarning />}
@@ -349,8 +372,10 @@ export function DownloadOptions({ macArchitecture, onMacArchitectureChange, id, 
       aria-label={preview ? 'Preview downloads' : withMobile ? 'Desktop and mobile downloads' : 'Desktop downloads'}
     >
       {withMobile ? <>
-        <div className="one-desktop-downloads">{primary}</div>
-        <MobileDownloads />
+        <div className="one-download-row">
+          <div className="one-desktop-downloads">{primary}</div>
+          <MobileDownloads />
+        </div>
         <OtherPlatforms releasesLink={withReleasesLink} />
         {(primaryPlatform === 'windows' || showBrew) && <div className="one-desktop-downloads one-desktop-extras">{extras}</div>}
       </> : <div className="one-desktop-downloads">

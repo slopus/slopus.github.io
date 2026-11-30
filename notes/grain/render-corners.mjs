@@ -1,25 +1,28 @@
 // Renders the recorded corners of the Grain Gradient (GrainCorner in src/GrainGradient.tsx) with
-// the page's own shader to public/video/grain/. For phones, frame by frame: a looping H.264 movie
-// per corner and colour scheme, and its frame 0 as AVIF. Wider than a phone, the still that stands
-// wherever the shader is not drawn (src/grain-gradient.css): frame 0 alone, as AVIF for 1x and
-// for 2x screens. Needs ffmpeg with libx264 and libaom, and Playwright:
-//   PLAYWRIGHT=/path/to/playwright node notes/grain/render-corners.mjs [top-right-light top-right-wide-light ...]
-// With no names it renders all eight. Without a GPU (SwiftShader) each frame takes seconds.
+// the page's own shader to public/video/grain/. For phones, frame by frame, in two sizes (2x and
+// 3x): a looping H.264 movie per corner, colour scheme and size, and its frame 0 as a 4:4:4 AVIF.
+// Wider than a phone, the still that stands wherever the shader is not drawn
+// (src/grain-gradient.css): frame 0 alone, as AVIF for 1x and 2x screens.
+// Needs ffmpeg with libx264 and libaom, and Playwright:
+//   PLAYWRIGHT=/path/to/playwright/index.mjs node notes/grain/render-corners.mjs [top-right-light-3x top-right-wide-light ...]
+// With no names it renders all sixteen files' sources. It draws on the Mac's GPU (Metal); SWIFTSHADER=1 draws in
+// software instead, at seconds a frame.
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const { chromium } = (await import(process.env.PLAYWRIGHT ?? 'playwright')).default ?? await import(process.env.PLAYWRIGHT ?? 'playwright')
+const playwright = await import(process.env.PLAYWRIGHT ?? 'playwright')
+const { chromium } = playwright.default ?? playwright
 const root = path.resolve(import.meta.dirname, '../..')
-const out = path.join(root, 'public/video/grain')
+const out = process.env.OUT ?? path.join(root, 'public/video/grain')
 const source = fs.readFileSync(path.join(root, 'src/grainGradientShader.ts'), 'utf8')
 const shader = source.slice(source.indexOf('`', source.indexOf('grainGradientFragmentShader =')) + 1, source.lastIndexOf('`'))
 
-// The box each corner is drawn in, in CSS px, at 1.5 device px each: at 2, Chromium compositing
-// the movie in software stalled the page's main thread for most of a second at a time. The blobs'
+// Each phone corner is a square of SIZE CSS px (HOME_SURFACE.phone), recorded at 2 and 3 device px
+// each: 1024 and 1536 px, one recorded pixel to a screen pixel on 2x and 3x phones. The blobs'
 // radii are the ones the phone surface had, and the page is wide and tall enough that each corner
 // is alone in its half.
-const SIZE = 512, RATIO = 1.5, PAGE = { width: 1400, height: 2048 }
+const SIZE = 512, RATIOS = [2, 3], PAGE = { width: 1400, height: 2048 }
 const CORNERS = { 'top-right': [0, 270, 0, 0], 'bottom-left': [0, 0, 300, 0] }
 // Wider than a phone: the homepage's own corners (HOME_SURFACE.wide.corners), each alone on the
 // page of a 1512×859 window, in a square of 1.8 radii (WIDE_SQUARE), which holds all its grain.
@@ -28,16 +31,28 @@ const PALETTES = {
   light: ['#f4f2ff', '#818cf8', '#c4b5fd', '#93c5fd', '#a78bfa'],
   dark: ['#06050f', '#4338ca', '#7c3aed', '#1d4ed8', '#2a00ff'],
 }
-// 12s at 15 fps. The field moves on from the page's still, frame 0, and back, easing at
-// both ends, up to 4.5 shader seconds: at most about the apps' own speed, and a loop with no seam.
-const FPS = 15
-const FRAMES = 12 * FPS
-const REACH = 4.5
+// 15s at 24 fps. The field moves on from the page's still, frame 0, and back, easing at both ends,
+// up to REACH shader seconds: at most REACH × π / 15 ≈ 0.199 shader seconds a second, the live
+// shader's GRAIN_SPEED (0.2), and a loop with no seam. The grain itself never moves.
+const FPS = 24
+const FRAMES = 15 * FPS
+const REACH = .95
 const only = process.argv.slice(2)
 const elapsed = frame => REACH * (1 - Math.cos(2 * Math.PI * frame / FRAMES)) / 2
 const TAGS = ['-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1']
+// The grain is per pixel and stands still while the colour moves under it: -tune grain keeps it
+// from turning into blocks, and a keyframe every 4s lets a phone that drops frames find its place.
+// HEVC (libx265, CRF 22-26) scored the same against the render for more bytes: what is lost is the
+// grain's colour, in 4:2:0, which every codec a phone decodes shares. CRF 30 keeps SSIM 0.986 of the
+// 3x render at a third of CRF 20's bytes (0.997). A small movie of the colour alone under a still
+// grain layer was half the bytes again at the same SSIM, but a page can lay grain over a movie only
+// with mix-blend-mode, a blended layer every frame, and the grain cuts the bands' moving edges,
+// which a still layer cannot follow (5% of pixels off by more than 8 at the loop's far end).
+const H264 = ['-c:v', 'libx264', '-preset', 'veryslow', '-tune', 'grain', '-crf', '30', '-pix_fmt', 'yuv420p', '-g', `${4 * FPS}`, '-movflags', '+faststart']
 
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch(process.env.SWIFTSHADER
+  ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }
+  : { channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const page = await browser.newPage()
 await page.evaluate(shader => {
   const canvas = document.createElement('canvas')
@@ -53,13 +68,14 @@ await page.evaluate(shader => {
   const position = gl.getAttribLocation(program, 'a_position')
   gl.enableVertexAttribArray(position)
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0)
-  window.draw = (N, uniforms) => {
-    Object.assign(canvas, { width: N, height: N })
-    gl.viewport(0, 0, N, N)
-    const pixels = new Uint8Array(N * N * 4)
-    for (const [name, value] of Object.entries(uniforms)) gl[`uniform${value.length}fv`](gl.getUniformLocation(program, name), value)
+  // One pass (u_pass 0): grain and colour together, as the page draws a frame it draws once.
+  window.draw = (width, height, uniforms) => {
+    Object.assign(canvas, { width, height })
+    gl.viewport(0, 0, width, height)
+    const pixels = new Uint8Array(width * height * 4)
+    for (const [name, value] of Object.entries({ u_pass: [0], ...uniforms })) gl[`uniform${value.length}fv`](gl.getUniformLocation(program, name), value)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
-    gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
     let text = ''
     for (let i = 0; i < pixels.length; i += 0x8000) text += String.fromCharCode(...pixels.subarray(i, i + 0x8000))
     return btoa(text)
@@ -73,13 +89,15 @@ const run = (args, input) => new Promise((resolve, reject) => {
   if (input) input(child.stdin)
 })
 // One frame of a corner alone on a page, in a square of `size` CSS px at `ratio` device px each.
-const draw = async (corner, corners, sheet, size, ratio, palette, time) => Buffer.from(await page.evaluate(([N, uniforms]) => window.draw(N, uniforms), [size * ratio, {
+const draw = async (corner, corners, sheet, size, ratio, palette, time) => Buffer.from(await page.evaluate(([N, uniforms]) => window.draw(N, N, uniforms), [size * ratio, {
   u_resolution: [size * ratio, size * ratio], u_origin: corner === 'top-right' ? [(sheet.width - size) * ratio, 0] : [0, (sheet.height - size) * ratio],
   u_ratio: [ratio], u_time: [time], u_zone: [1e6, 1, 1e6, 1], u_width: [sheet.width], u_height: [sheet.height], u_sides: [0, 0, 0, 0], u_ends: [0, 0, 0, 0],
   u_corners: corners, u_shape: [175, 700], u_colorBack: rgb(palette[0]), u_color0: rgb(palette[1]), u_color1: rgb(palette[2]),
   u_color2: rgb(palette[3]), u_color3: rgb(palette[4]),
 }]), 'base64')
-const raw = N => ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${N}x${N}`, '-r', `${FPS}`, '-i', '-', '-vf', 'vflip']
+// WebGL reads its pixels bottom row first.
+const raw = N => ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${N}x${N}`, '-r', `${FPS}`, '-i', '-']
+const FLIP = ['-vf', 'vflip']
 const size = file => fs.statSync(path.join(out, file)).size
 fs.mkdirSync(out, { recursive: true })
 for (const [corner, corners] of Object.entries(CORNERS)) {
@@ -89,22 +107,30 @@ for (const [corner, corners] of Object.entries(CORNERS)) {
     if (!only.length || only.includes(wide)) for (const [ratio, suffix, crf] of [[1, '', 34], [2, '-2x', 42]]) {
       const square = WIDE.square * Math.max(...WIDE.corners[corner])
       const pixels = await draw(corner, WIDE.corners[corner], WIDE.page, square, ratio, palette, 0)
-      await run([...raw(square * ratio), '-frames:v', '1', '-c:v', 'libaom-av1', '-still-picture', '1', '-crf', `${crf}`, '-cpu-used', '2', '-pix_fmt', 'yuv420p', ...TAGS,
+      await run([...raw(square * ratio), ...FLIP, '-frames:v', '1', '-c:v', 'libaom-av1', '-still-picture', '1', '-crf', `${crf}`, '-cpu-used', '2', '-pix_fmt', 'yuv420p', ...TAGS,
         path.join(out, `${wide}${suffix}.avif`)], stdin => stdin.end(pixels))
       console.log(`${wide}${suffix}`, size(`${wide}${suffix}.avif`))
     }
-    const name = `${corner}-${scheme}`
-    if (only.length && !only.includes(name)) continue
-    await run([...raw(SIZE * RATIO), '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '30', '-tune', 'grain', '-pix_fmt', 'yuv420p', '-g', `${FRAMES}`,
-      ...TAGS, '-movflags', '+faststart', '-an', path.join(out, `${name}.mp4`)], async stdin => {
-      for (let frame = 0; frame < FRAMES; frame++) {
-        if (!stdin.write(await draw(corner, corners, PAGE, SIZE, RATIO, palette, elapsed(frame)))) await new Promise(resolve => stdin.once('drain', resolve))
-      }
-      stdin.end()
-    })
-    // Frame 0 from the movie's own YUV, with its tags, so the browser converts the two the same way.
-    await run(['-i', path.join(out, `${name}.mp4`), '-frames:v', '1', '-c:v', 'libaom-av1', '-still-picture', '1', '-crf', '34', '-cpu-used', '2', ...TAGS, path.join(out, `${name}.avif`)])
-    console.log(name, size(`${name}.mp4`), size(`${name}.avif`))
+    for (const ratio of RATIOS) {
+      const name = `${corner}-${scheme}-${ratio}x`
+      if (only.length && !only.includes(name)) continue
+      await run([...raw(SIZE * ratio), ...FLIP, ...TAGS, ...H264, '-an', path.join(out, `${name}.mp4`)], async stdin => {
+        // LIMIT stops early, to try settings on a few seconds.
+        for (let frame = 0; frame < Math.min(FRAMES, Number(process.env.LIMIT ?? FRAMES)); frame++) {
+          if (!stdin.write(await draw(corner, corners, PAGE, SIZE, ratio, palette, elapsed(frame)))) await new Promise(resolve => stdin.once('drain', resolve))
+        }
+        stdin.end()
+      })
+      // Frame 0 from the movie's own YUV, with its tags, so the browser converts the still and the
+      // movie the same way and the movie starts on its pixels. 4:2:0 like the movie: 4:4:4 had no
+      // colour to keep that the movie's frame had not already lost, and was three times the bytes
+      // of the phone's largest paint. CRF 42 keeps the 3x near 25 KB (SSIM 0.93-0.95 of the movie's
+      // frame, the finest grain smoothed), and the phone's LCP at its first paint under Lighthouse's
+      // throttling: CRF 38's 36 KB painted it 0.2s later, CRF 40's 0.05s later.
+      await run(['-i', path.join(out, `${name}.mp4`), '-frames:v', '1', '-c:v', 'libaom-av1', '-still-picture', '1', '-crf', '42', '-cpu-used', '2', '-pix_fmt', 'yuv420p',
+        ...TAGS, path.join(out, `${name}.avif`)])
+      console.log(name, size(`${name}.mp4`), size(`${name}.avif`))
+    }
   }
 }
 await browser.close()

@@ -137,7 +137,7 @@
 .site-theme .happy-one h3 { font-family: inherit; }
 .site-theme .one-mac-architecture, .site-theme .one-platform-links { color: var(--home-ink-2); }
 .site-theme .one-platform-links a:hover { color: var(--home-ink); }
-.site-theme .one-mac-architecture:focus-visible { outline-color: var(--home-ink); }
+.site-theme .one-mac-architecture:has(> select:focus-visible) { outline-color: var(--home-ink); }
 .site-theme .one-mac-architecture option { color: #14112e; background: #ffffff; }
 .site-theme .one-store-download .store-rating strong { color: var(--home-ink); }
 .site-theme .one-store-download .store-count { color: var(--home-ink-2); }

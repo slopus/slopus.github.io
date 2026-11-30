@@ -2,7 +2,10 @@
 
 A desktop doc with `video` in `src/documents.ts` (`/stem-cell/`), or a production changelog
 entry with `video` in `src/changelog.ts` (`/changelog/gpt-6-1-terra/`), previews as that video.
-Checked October 26, 2026. The Terra promo also plays in its changelog entry; its deterministic
+Checked October 26, 2026. The homepage `/` and the pages that redirect to it preview as
+`/video/happy-home-og.mp4` (`homepageSocialVideo` in `src/siteMetadata.ts`; its tags are in
+`index.html`, and every other page drops them); `notes/og/home-card.mjs` renders it with its
+card, and `docs/happy-one-demo.md` has the steps. The Terra promo also plays in its changelog entry; its deterministic
 source and regeneration instructions live in `notes/terra-video/`.
 
 Changelog permalinks are complete prerendered pages, each with its own og:url and canonical.
@@ -61,6 +64,9 @@ under iMessage's 10 MB.
   (and `src/documents.ts`), not an overwrite.
 
 ## Replacing the video
+
+For the homepage's, follow **Regenerating the social preview** in `docs/happy-one-demo.md`.
+For a desktop doc's:
 
 The page doesn't show this video; it is only the preview. Keep the names; the preview and the
 build read them:

@@ -63,7 +63,7 @@ CARD_FIGURES = {
 
 W, H = 1200, 630
 # Under the wordmark on every card: the homepage hero line, src/products.ts HAPPY_TAGLINE.
-DESCRIPTOR = "One place for you, your team, and your agents."
+DESCRIPTOR = "All-in-one workspace for you, your agents, and your team."
 INK, MUTED, BODY, ACCENT, PAPER = "#183f38", "#6b7f78", "#47645e", "#e6522c", "#f5f0e7"
 
 

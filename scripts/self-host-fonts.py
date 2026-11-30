@@ -14,7 +14,7 @@ import urllib.request
 FAMILIES = (
     'family=Bricolage+Grotesque:opsz,wght@12..96,700&family=DM+Mono:wght@400;500'
     '&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700'
-    '&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700'
+    '&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700'
     '&family=Space+Grotesk:wght@400;500;600;700&display=swap'
 )
 CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36'

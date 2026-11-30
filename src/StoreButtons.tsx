@@ -42,6 +42,10 @@ export function AppStoreButton({ href = APP_STORE_LINK }: { href?: string }) {
   )
 }
 
+/**
+ * The artwork's box starts 1.5 units above its own centre, so its two lines sit as low in the frame
+ * as the App Store badge's beside it; its scale is unchanged.
+ */
 export function GooglePlayButton({ href = GOOGLE_PLAY_LINK }: { href?: string }) {
   return (
     <a
@@ -52,7 +56,7 @@ export function GooglePlayButton({ href = GOOGLE_PLAY_LINK }: { href?: string })
       aria-label="Get Happy on Google Play"
     >
       <svg
-        viewBox="2 1 176 51.333"
+        viewBox="2 -.5 176 51.333"
         xmlSpace="preserve"
         xmlns="http://www.w3.org/2000/svg"
         preserveAspectRatio="xMidYMid meet"

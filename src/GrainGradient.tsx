@@ -41,14 +41,22 @@ const NOTHING = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAA
 
 /** The side of the square a wide corner's still was recorded in, in blob radii. */
 const WIDE_SQUARE = 1.8
+/**
+ * The phone corners' recordings, by their width in device px: a 512px square at 2 and 3 device px
+ * each. A corner takes the smallest as wide as it is drawn, one recorded pixel to a screen pixel.
+ */
+const TIERS = [{ name: '2x', width: 1024 }, { name: '3x', width: 1536 }] as const
+const tier = (size: number) => TIERS.find(({ width }) => width >= size * devicePixelRatio) ?? TIERS.at(-1)!
 
 /**
  * A corner as the shader recorded it (notes/grain/render-corners.mjs). On a phone, a square of
  * `size`: a still of its frame 0 in the page's own markup, and the loop playing over it on the
- * same pixels once the page has loaded and the corner is near the screen; reduced motion,
- * Save-Data and 2G keep the still. Wider, a square of `wide`, its blob's radius, × WIDE_SQUARE:
- * the still of frame 0 alone, a CSS background, only where the shader is not drawn
- * (grain-gradient.css).
+ * same pixels once the page has loaded and the corner is near the screen, paused while the tab is
+ * hidden and unloaded once it is far off screen; reduced motion,
+ * Save-Data and 2G keep the still. Both come at 2x and 3x (TIERS): the still's srcset and the
+ * movie take the same one. Phones never draw the shader: WebGL crashed some of them. Wider, a
+ * square of `wide`, its blob's radius, × WIDE_SQUARE: the still of frame 0 alone, a CSS
+ * background, only where the shader is not drawn (grain-gradient.css).
  */
 function GrainCorner({ corner, size, wide }: { corner: Corner; size: number; wide: number }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -62,7 +70,8 @@ function GrainCorner({ corner, size, wide }: { corner: Corner; size: number; wid
     let loaded = false
     let near = false
     const update = () => {
-      const src = loaded && near && phone.matches && !still.matches && !sparing() ? `${CORNERS}/${corner}-${dark.matches ? 'dark' : 'light'}.mp4` : ''
+      const src = loaded && near && phone.matches && !still.matches && !sparing()
+        ? `${CORNERS}/${corner}-${dark.matches ? 'dark' : 'light'}-${tier(size).name}.mp4` : ''
       if (src === (movie.getAttribute('src') ?? '')) return
       delete movie.dataset.playing
       if (src) {
@@ -74,6 +83,8 @@ function GrainCorner({ corner, size, wide }: { corner: Corner; size: number; wid
       }
     }
     const playing = () => { movie.dataset.playing = '' }
+    // A hidden tab decodes nothing: the movie waits on the frame it was showing.
+    const shown = () => { if (document.hidden) movie.pause(); else if (movie.getAttribute('src')) void movie.play().catch(() => undefined) }
     const sight = new IntersectionObserver(([entry]) => { near = entry.isIntersecting; update() }, { rootMargin: '50% 0px' })
     sight.observe(movie)
     let idle = 0
@@ -81,20 +92,24 @@ function GrainCorner({ corner, size, wide }: { corner: Corner; size: number; wid
     if (document.readyState === 'complete') rest()
     else addEventListener('load', rest, { once: true })
     movie.addEventListener('playing', playing)
+    document.addEventListener('visibilitychange', shown)
     for (const query of [phone, dark, still]) query.addEventListener('change', update)
     return () => {
       sight.disconnect()
       window.clearTimeout(idle)
       removeEventListener('load', rest)
       movie.removeEventListener('playing', playing)
+      document.removeEventListener('visibilitychange', shown)
       for (const query of [phone, dark, still]) query.removeEventListener('change', update)
     }
-  }, [corner])
+  }, [corner, size])
   return (
     <div className="grain-corner" data-corner={corner} style={{ '--phone': `${size}px`, '--wide': `${WIDE_SQUARE * wide}px` } as CSSProperties}>
       <picture>
-        <source media={`${PHONE} and ${DARK}`} type="image/avif" srcSet={`${CORNERS}/${corner}-dark.avif`} />
-        <source media={PHONE} type="image/avif" srcSet={`${CORNERS}/${corner}-light.avif`} />
+        {(['dark', 'light'] as const).map(scheme => (
+          <source key={scheme} media={scheme === 'dark' ? `${PHONE} and ${DARK}` : PHONE} type="image/avif" sizes={`${size}px`}
+            srcSet={TIERS.map(({ name, width }) => `${CORNERS}/${corner}-${scheme}-${name}.avif ${width}w`).join(', ')} />
+        ))}
         {/* The top right is on the first screen, and its largest image: the page's LCP on a phone. */}
         <img src={NOTHING} alt="" {...corner === 'top-right' ? { fetchPriority: 'high' } as const : { loading: 'lazy', decoding: 'async' } as const} />
       </picture>
@@ -109,7 +124,7 @@ function GrainCorner({ corner, size, wide }: { corner: Corner; size: number; wid
  * a phone it is one of two, chosen before the first paint (index.html): on a GPU a worker draws
  * the shader into canvases near the page's ends, moving slowly while in view
  * (grainGradientRenderer.ts); otherwise the recorded corners stand still (GrainCorner), as they
- * do if the shader ever fails. Phones show recorded corners, moving. Its palette is `--grain-*`
+ * do if the shader ever fails. Phones show recorded corners, moving, and never start WebGL. Its palette is `--grain-*`
  * in happy-home.css, light or dark with the system; a new `palette` repaints it. A page that
  * scrolls an element instead of the window (wide docs scroll their article) names it as
  * `scroller`, and the field goes up with it.

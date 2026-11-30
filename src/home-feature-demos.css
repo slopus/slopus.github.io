@@ -1,0 +1,215 @@
+/* The homepage's feature views (HomeFeatureDemos.tsx, ClusterCard.tsx), in Happy Desktop's dark
+   theme: its tokens (happy-desktop-ui theme.css, .happy-theme-dark), gen_ui's shared theme.json,
+   and the measures of its model list (composer-model-control.css), chat and gen_ui card
+   (conversation.css, gen-ui.css), sidebar (sidebar.css) and working mark (spinner-braille.css).
+   Figtree is the app's face, self-hosted in src/fonts.css; its mono labels take the page's IBM Plex
+   Mono, already loaded, rather than 22 KB more of JetBrains Mono. Each view is the
+   app at its own size, zoomed as the take's window is (`--app-zoom`). */
+.hd, .cluster-card {
+  --text: #fff;
+  --text-secondary: #cac4d0;
+  --surface: #212121;
+  --surface-pressed: #2c2c2e;
+  --surface-selected: #2c2c2e;
+  --surface-high: #171717;
+  --surface-ripple: rgb(255 255 255 / .08);
+  --divider: #292929;
+  --sidebar: #1e1e1e;
+  --accent: #0f86ff;
+  --mention: #64d2ff;
+  --danger-ink: #f48fb1;
+  --success: #32d74b;
+  --warning: #ff9f0a;
+  --chart-gray: #98989d;
+  --chart-indigo: #5e5ce6;
+  --chart-red: #ff453a;
+  --chart-tick: #97939c;
+  box-sizing: border-box;
+  color: var(--text);
+  font-family: Figtree, system-ui, sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  border: 1px solid rgb(255 255 255 / .08);
+  box-shadow: 0 24px 48px -24px var(--home-shadow), 0 8px 18px -10px var(--home-shadow);
+  zoom: var(--app-zoom, 1);
+}
+.hd *, .cluster-card * { box-sizing: border-box; }
+:where(.hd) p { margin: 0; }
+:where(.hd, .cluster-card) button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; appearance: none; -webkit-tap-highlight-color: transparent; }
+.hd button:focus-visible, .cluster-card button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.hd svg { flex: none; }
+
+/* ---- The model list and, beside it, a service's accounts (composer-model-control.css) ---------- */
+/* The account panel overlaps the list's right edge and sits a little lower, as a submenu does. */
+.hd-picker { --app-zoom: 1.08; zoom: var(--app-zoom); display: flex; align-items: flex-start; width: min(100%, 484px); }
+.hd-picker .hd { zoom: 1; }
+.hd-models { position: relative; z-index: 1; display: flex; flex: none; flex-direction: column; width: 256px; padding: 6px; border-radius: 14px; background: var(--surface); }
+.hd-models hr { height: 1px; margin: 4px 10px; border: 0; background: var(--divider); }
+/* "Claude kirill@gmail.com 63% ◔ ›": the service, its account, what is left of its week, and a chevron. */
+.hd-models-header { position: relative; isolation: isolate; display: flex; align-items: center; gap: 4px; width: 100%; height: 28px; padding: 0 10px; color: var(--text-secondary); font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }
+.hd-models-header::before { position: absolute; inset: 2px 0; z-index: -1; border-radius: 8px; content: ''; transition: background-color 120ms ease; }
+.hd-models-header:hover::before, .hd-models-header[data-open]::before { background: var(--surface-selected); }
+.hd-models-header:hover, .hd-models-header[data-open] { color: var(--text); }
+.hd-models-service-name { flex: none; font-weight: 600; }
+.hd-models-account { flex: 1 1 auto; min-width: 0; overflow: hidden; font-weight: 400; text-overflow: ellipsis; }
+.hd-models-header > svg:last-child { margin-left: 2px; }
+.hd-gauge { display: inline-flex; flex: none; align-items: center; gap: 4px; color: var(--text-secondary); font-size: 12px; font-weight: 400; line-height: 16px; font-variant-numeric: tabular-nums; }
+.hd-gauge[data-low] { color: var(--warning); }
+.hd-row { position: relative; isolation: isolate; display: flex; align-items: center; gap: 6px; width: 100%; height: 32px; padding: 0 10px; font-size: 14px; font-weight: 500; line-height: 18px; white-space: nowrap; }
+.hd-row::before { position: absolute; inset: 2px 0; z-index: -1; border-radius: 8px; content: ''; transition: background-color 120ms ease; }
+.hd-row[data-selected]::before, button.hd-row:hover::before { background: var(--surface-pressed); }
+.hd-models-footer { color: var(--text-secondary); font-weight: 400; }
+.hd-accounts { position: relative; z-index: 2; display: flex; flex: none; flex-direction: column; width: 250px; margin: 34px 0 0 -22px; padding: 6px; border: 1px solid rgb(255 255 255 / .1); border-radius: 14px; background: var(--surface); box-shadow: 0 18px 40px -12px rgb(0 0 0 / .6); }
+.hd-accounts-title { display: flex; align-items: center; height: 28px; padding: 0 10px; color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.hd-account { font-size: 13px; }
+.hd-account-email { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hd-account .hd-gauge { margin-left: auto; }
+/* The week, then the session, of the account in use; the week first and in full ink. */
+.hd-usage { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; padding: 8px 10px; border-block: 1px solid var(--divider); }
+.hd-usage p { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; line-height: 16px; }
+.hd-usage p[data-primary] { color: var(--text); font-size: 13px; line-height: 20px; }
+.hd-usage p[data-primary] .hd-usage-label { font-weight: 600; }
+.hd-usage p[data-primary] .hd-gauge { color: var(--text); }
+.hd-usage-label { flex: none; min-width: 50px; }
+.hd-usage-resets { overflow: hidden; color: var(--text-secondary); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- The agent's card, Steve's tap, and the agent at work ------------------------------------ */
+/* The ink column is 34px in, so Steve's face hangs left of it; the card's frame and the bubble stand
+   out of the column by the chat's 12px outset, as in the app. */
+.hd-transcript { width: min(100%, 470px); padding: 14px 0 12px; border-radius: 14px; background: var(--surface); font-size: 15px; line-height: 22px; }
+.hd-thread { display: flex; flex-direction: column; gap: 10px; padding: 0 22px 0 34px; }
+.hd-thread[data-held] { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; mask-image: linear-gradient(transparent, #000 28px); }
+.hd-thread[data-held]::-webkit-scrollbar { display: none; }
+.hd-message { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.hd-author { display: flex; align-items: center; gap: 8px; margin-left: -22px; font-size: 14px; font-weight: 600; line-height: 20px; }
+.hd-author img { width: 14px; height: 14px; border-radius: 3px; object-fit: cover; }
+.hd-bubble { align-self: flex-start; margin-left: -12px; padding: 8px 12px; border-radius: 10px; background: var(--surface-pressed); }
+.hd-text { text-wrap: pretty; }
+.hd-working { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
+.hd-shimmer { background: linear-gradient(90deg, var(--text-secondary) 40%, var(--text) 50%, var(--text-secondary) 60%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: hd-shimmer 1.8s linear infinite; }
+@keyframes hd-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+/* braille-2, ⣾⣽⣻⢿⡿⣟⣯⣷: one dot dims at a time, down the left column and up the right. */
+.hd-spinner { display: grid; flex: none; grid: repeat(4, 2px) / repeat(2, 2px); grid-auto-flow: column; gap: 2px; place-content: center; width: 18px; height: 18px; color: currentColor; }
+.hd-spinner > span { border-radius: 50%; background: currentColor; animation: hd-braille 800ms linear infinite; }
+.hd-spinner > span:nth-child(2) { animation-delay: -700ms; }
+.hd-spinner > span:nth-child(3) { animation-delay: -600ms; }
+.hd-spinner > span:nth-child(4) { animation-delay: -500ms; }
+.hd-spinner > span:nth-child(5) { animation-delay: -100ms; }
+.hd-spinner > span:nth-child(6) { animation-delay: -200ms; }
+.hd-spinner > span:nth-child(7) { animation-delay: -300ms; }
+.hd-spinner > span:nth-child(8) { animation-delay: -400ms; }
+@keyframes hd-braille { 0%, 20%, 100% { opacity: 1; } 7.5%, 12.5% { opacity: .18; } }
+
+/* ---- The gen_ui card: a hairline, 10px radius, laid on the chat with no tint of its own -------- */
+.hd-card { display: flex; flex-direction: column; gap: 16px; margin-inline: -12px; padding: 8px 11px 11px; border: 1px solid var(--divider); border-radius: 10px; font-size: 14px; line-height: 20px; }
+.hd-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 24px; }
+.hd-card-title { display: flex; align-items: flex-start; gap: 8px; padding-top: 2px; font-size: 15px; font-weight: 600; line-height: 20px; }
+.hd-card-title > svg { margin-top: 2px; }
+.hd-card-title small { display: block; color: var(--text-secondary); font-size: 13px; font-weight: 400; line-height: 18px; }
+.hd-badge { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.hd-badge[data-tone='danger'] { color: var(--danger-ink); background: #f48fb129; }
+.hd-badge[data-tone='success'] { color: var(--success); background: #32d74b29; }
+.hd-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.hd-stat { display: flex; flex-direction: column; min-width: 0; }
+.hd-stat-label { color: var(--text-secondary); font-size: 13px; line-height: 18px; white-space: nowrap; }
+.hd-stat-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.hd-stat-value { font-size: 26px; font-weight: 600; line-height: 34px; font-variant-numeric: tabular-nums; }
+.hd-stat-delta { display: inline-flex; align-items: center; gap: 4px; align-self: center; font-size: 13px; font-weight: 600; line-height: 18px; }
+.hd-stat-delta[data-tone='danger'] { color: var(--danger-ink); }
+.hd-stat-delta[data-tone='success'] { color: var(--success); }
+.hd-stat-was { align-self: center; color: var(--text-secondary); font-size: 13px; line-height: 18px; }
+/* The plot: legend, then a 5:2 frame with 0 to 1.5s on its left and the releases under it. */
+.hd-plot { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.hd-plot-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--text-secondary); font-size: 13px; line-height: 18px; }
+.hd-plot-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.hd-plot-legend span::before { width: 10px; height: 10px; border-radius: 2px; background: var(--tone); content: ''; }
+.hd-plot [data-tone='gray'] { --tone: var(--chart-gray); }
+.hd-plot [data-tone='indigo'] { --tone: var(--chart-indigo); }
+.hd-plot [data-tone='red'] { --tone: var(--chart-red); }
+.hd-plot-frame { position: relative; aspect-ratio: 5 / 2; }
+.hd-plot-rule { position: absolute; left: 34px; right: 0; bottom: calc(24px + (100% - 32px) * var(--v)); border-top: 1px solid var(--divider); }
+.hd-plot-rule > span { position: absolute; right: calc(100% + 8px); top: -9px; color: var(--chart-tick); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hd-plot-bands { position: absolute; inset: 8px 0 0 34px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.hd-plot-band { position: relative; }
+.hd-plot-bar { position: absolute; bottom: 24px; left: 50%; display: flex; flex-direction: column-reverse; overflow: hidden; width: min(64%, 96px); height: calc((100% - 24px) * var(--v)); border-radius: 3px 3px 0 0; transform: translateX(-50%); }
+.hd-plot-bar > span { flex-basis: 0; min-height: 0; background: var(--tone); }
+.hd-plot-label { position: absolute; bottom: 0; left: 0; right: 0; color: var(--chart-tick); font-size: 12px; line-height: 18px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Choices: small secondary buttons; the one picked is outlined in the ink. */
+.hd-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.hd-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; border: 1px solid var(--divider); border-radius: 999px; font-size: 13px; font-weight: 700; line-height: 16px; white-space: nowrap; transition: border-color 120ms ease, background-color 120ms ease; }
+.hd-chip:hover { background: var(--surface-ripple); }
+.hd-chip[data-picked] { border-color: var(--text); background: var(--surface-high); }
+/* Steps: a filled disc each, a stem between them, the time on the right. */
+.hd-steps { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.hd-steps li { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 12px; }
+.hd-steps li:not(:last-child)::after { position: absolute; top: 24px; bottom: -10px; left: 9.5px; border-left: 1px solid var(--divider); content: ''; }
+.hd-step-dot { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #0b2a12; background: var(--success); }
+.hd-step-dot svg { stroke-width: 3; }
+.hd-step-text { display: flex; flex-direction: column; min-width: 0; }
+.hd-step-text strong { font-weight: 500; }
+.hd-step-text span, .hd-step-time { color: var(--text-secondary); font-size: 13px; line-height: 18px; }
+.hd-diff { display: flex; flex-direction: column; margin: 0 -12px; padding: 8px 0; overflow-x: auto; border: 1px solid var(--divider); border-radius: 10px; background: var(--surface-high); font: 500 12px/19px 'IBM Plex Mono', ui-monospace, monospace; }
+.hd-diff span { padding: 0 11px; white-space: pre; color: var(--text-secondary); }
+.hd-diff [data-line='removed'] { color: var(--text); background: rgb(255 69 58 / .16); }
+.hd-diff [data-line='added'] { color: var(--text); background: rgb(52 199 89 / .16); }
+
+/* ---- The sidebar's tasks: 32px rows, 13px names, a stem and elbows into each subtask ---------- */
+/* No hairline down its sides: the sidebar is the window's edge, not a card. */
+.hd-sidebar { --app-zoom: 1.45; width: min(100%, 280px); padding: 8px 6px 6px; border: 0; border-radius: 12px; background: var(--sidebar); }
+.hd-sidebar ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.hd-sidebar-section { padding: 4px 10px 8px; color: var(--text-secondary); font: 500 11px/16px 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+.hd-task { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 4px 0 6px; border-radius: 8px; color: var(--text-secondary); font-size: 13px; font-weight: 500; line-height: 16px; transition: background-color 120ms ease; }
+.hd-task:hover { background: var(--surface-ripple); }
+.hd-task[data-active] { background: var(--surface-selected); color: var(--text); font-weight: 600; }
+.hd-task img { flex: none; width: 20px; height: 20px; border-radius: 5px; object-fit: cover; }
+.hd-task-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hd-task[data-child] { padding-left: 36px; }
+.hd-task-stats { display: flex; flex: none; gap: 6px; padding-right: 2px; font: 500 11px/16px 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.hd-task .hd-spinner { margin-left: -2px; }
+/* The stem down from under the owner's face, and an elbow into each subtask. */
+.hd-subtasks { position: relative; margin-top: 2px; }
+.hd-subtasks::before { position: absolute; top: -8px; bottom: 15px; left: 15.5px; border-left: 1px solid var(--text-secondary); opacity: .28; content: ''; }
+.hd-task[data-child]::before { position: absolute; bottom: calc(50% - 1px); left: 16px; width: 10px; border-bottom: 1px solid var(--text-secondary); opacity: .28; content: ''; }
+
+/* ---- Happy Cluster's plugins and secrets: the admins' column and the developers' -------------- */
+/* Every row the same: 40px, one line, the icon in one 24px square. */
+.cluster-card { --app-zoom: 1.2; width: min(100%, 26rem); margin: 0; padding: 14px 14px 12px; border-radius: 14px; background: var(--surface); font-size: 14px; line-height: 20px; }
+.cluster-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px 12px; }
+.cluster-title { font-size: 15px; font-weight: 600; }
+.cluster-server { color: var(--text-secondary); font-size: 13px; }
+.cluster-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cluster-group-label { display: flex; align-items: center; gap: 6px; height: 16px; margin: 0 0 6px; padding: 0 4px; color: var(--text-secondary); font: 500 11px/16px 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+.cluster-group[data-role='admin'] .cluster-group-label { color: var(--warning); }
+.cluster-group ul { display: grid; grid-auto-rows: 40px; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.cluster-group li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 8px; border-radius: 9px; background: var(--surface-pressed); transition: box-shadow 160ms ease; }
+/* A plugin split between the two: pointing at either half lights both. */
+.cluster-card:has([data-service='vercel']:hover) [data-service='vercel'] { box-shadow: inset 0 0 0 1px var(--text-secondary); }
+.cluster-icon { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--text); background: #3a3a3c; }
+.cluster-icon svg { width: 13px; height: 13px; }
+.cluster-apple { display: block; width: 12px; height: 14px; background: currentColor; mask: url('/img/happy-one/icons/macos.svg') center / contain no-repeat; }
+.cluster-name { min-width: 0; overflow: hidden; font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.cluster-part { color: var(--text-secondary); font-weight: 400; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-shimmer, .hd-spinner > span { animation: none; }
+  .hd-models-chevron, .cluster-group li { transition: none; }
+}
+/* The list and its panel side by side need 484px at 1.08 times, 523px: a column that narrow
+   (below 1200px) takes them at their own size, and below 1100px, where that no longer fits, the
+   panel opens under the list. */
+@media (max-width: 1199.98px) {
+  .hd-picker { --app-zoom: 1; }
+}
+@media (max-width: 1099.98px) {
+  .hd-picker { flex-direction: column; width: 100%; max-width: 330px; }
+  .hd-models { width: 100%; }
+  .hd-accounts { width: calc(100% - 28px); margin: -10px 0 0 28px; }
+}
+@media (max-width: 760px) {
+  .hd-sidebar { --app-zoom: 1.15; }
+  .hd-thread { padding: 0 16px 0 30px; }
+  .hd-chips { gap: 6px; }
+  .cluster-card { --app-zoom: 1; padding: 12px 10px 10px; }
+  .cluster-groups { gap: 6px; }
+  .cluster-name { font-size: 12.5px; }
+}

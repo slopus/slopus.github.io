@@ -1,82 +1,107 @@
-import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { GITHUB_HAPPY, GithubMark, SiteFooter, SiteHeader } from './SiteChrome'
 import { HAPPY_DESKTOP, HAPPY_DISCORD } from './products'
 import { HappyOneDemo } from './HappyOneDemo'
 import { CARD_SURFACE, GrainGradient, HOME_SURFACE } from './GrainGradient'
-import { HOME_HEADLINE, PALETTE_DEFAULT, homePreview, homeVariantsSearch, homeVariantsSubscribe } from './homeVariants'
+import { HOME_HEADLINE, PALETTE_DEFAULT, homePreview, homeVariantsSearch, homeVariantsSubscribe, plainLine } from './homeVariants'
 import { homeVariantsDev } from './homeVariantsDev'
-import { AnimatedEmoji, type AnimatedEmojiName } from './AnimatedEmoji'
-import { DownloadOptions, type DownloadOptionsProps } from './DownloadOptions'
+import { ClusterCard } from './ClusterCard'
+import { AnswerCard, ModelPicker, TaskSidebar } from './HomeFeatureDemos'
+import { DownloadOptions, MobileDownloads, type DownloadOptionsProps } from './DownloadOptions'
 import { KIRILL, STEVE } from './Team'
 import type { MacArchitecture } from './desktopDownloads'
 import { HAPPY_ONE_GITHUB_STARS } from './happyOneGithubStars'
 import './happy-one.css'
 import './happy-one-preview.css'
 import './happy-home.css'
+import './home-feature-demos.css'
 
 /**
- * A title and two short sentences each, about the same length; F1 Fast Mobile is Kirill's line as
- * written, then the homepage's one line about the phone, linked. The order is the docs' story: the
- * team, its bots, the feed, access, computers, then the app.
+ * What you get, a title and a sentence or two each, beside what it looks like: from your models to
+ * your team, the team's own server, and the phone. The first four are Happy Desktop's own
+ * views, drawn in HTML to try (HomeFeatureDemos, ClusterCard); the phone is the hero's take, a still
+ * in its frame (notes/home-visuals/cut.py), with the store badges and ratings under its words.
+ * `team` marks where "Built for teams" opens the team's rows.
  */
-const values: readonly { title: string; body: ReactNode; emoji: AnimatedEmojiName }[] = [
+type Demo = 'models' | 'answers' | 'sidebar' | 'cluster' | 'mobile'
+const features: readonly { id: string; title: string; body: string; demo: Demo; team?: boolean }[] = [
   {
-    title: "See who's working on what",
-    body: "A teammate's task shows up in your sidebar the moment it starts, with their face on it. Open it to read along.",
-    emoji: 'alien-monster',
+    id: 'subscriptions',
+    title: 'Use the subscriptions you already pay for',
+    body: 'Sign in with your Claude, Codex, and Grok plans. Gemini works through Antigravity. Pick a model per task, or put several on one.',
+    demo: 'models',
   },
   {
-    title: 'Bots that own a job',
-    body: 'Give releases, growth, or product health to a bot the whole team can ask. It keeps its memory and its folder.',
-    emoji: 'robot',
+    id: 'answers',
+    title: 'Answers you can tap',
+    body: 'Agents reply with native stats, charts, tables, and buttons, right in the chat. Read the numbers, pick the next step.',
+    demo: 'answers',
   },
   {
-    title: 'What the team made today',
-    body: 'Agents post what they made: a screenshot, a report, a short video. You scroll one feed, not ten chats.',
-    emoji: 'confetti-ball',
+    id: 'team',
+    team: true,
+    title: "Always know who's working on what",
+    body: "Every teammate's task appears in your sidebar the moment it starts, with their face on it. Open it to follow along, or step in from your desk or your phone.",
+    demo: 'sidebar',
   },
   {
-    title: 'Exactly enough access',
-    body: 'Every agent works inside an OS sandbox. A bot can use the deploy key without the key ever reaching a laptop.',
-    emoji: 'closed-lock',
+    id: 'cluster',
+    title: 'Plugins and secrets, scoped by role',
+    body: 'Connect GitHub, Vercel, Grafana, App Store Connect, and team secrets once on Happy Cluster. Decide which keys and plugins are admin-only and which are open to developers.',
+    demo: 'cluster',
   },
   {
-    title: "Your computers and the team's",
-    body: "Agents run on your laptop or on the box under a desk. Close the lid, and the team's computer keeps working.",
-    emoji: 'cloud-variation',
-  },
-  {
-    title: 'Use all your subscriptions',
-    body: 'Claude Code, Codex, Grok, and Gemini, on the subscriptions you already pay for. Mix them in a single task.',
-    emoji: 'rainbow',
-  },
-  {
-    title: 'F1 Fast Mobile',
-    body: <>Ever heard about a mobile app getting a speeding ticket? We just got one! <a href="/mobile-app/">Pair your phone</a> to follow your agents.</>,
-    emoji: 'f1-car',
-  },
-  {
-    title: 'Open source, MIT',
-    body: 'The open-source alternative to Cursor Projects, Claude Team, and Capy. Read the code and ship your own build.',
-    emoji: 'open-source',
+    id: 'mobile',
+    title: 'Beautiful mobile experience',
+    body: 'Native on iOS and Android. Review generated UI, tap the next step, and watch your agents work from anywhere.',
+    demo: 'mobile',
   },
 ]
 
-/**
- * A row of its own: the emoji and the words, trading sides down the page. Each side's edge is
- * shared by every row, the emoji's on one row and the words' on the next.
- */
-function ValueProposition({ title, body, emoji, index }: (typeof values)[number] & { index: number }) {
-  const section = useRef<HTMLElement>(null)
-  const heading = `value-${emoji}`
+/** An optional aside, set like a CLI's optional syntax: the brackets in mono, muted and unread. */
+function Optional({ text }: { text: string }) {
   return (
-    <section ref={section} className="one-value" data-side={index % 2 ? 'end' : 'start'} aria-labelledby={heading}>
-      <AnimatedEmoji name={emoji} section={section} />
-      <div className="one-value-copy">
+    <span className="one-optional">
+      <span className="one-bracket" aria-hidden="true">[</span>
+      <span className="one-optional-text">{text}</span>
+      <span className="one-bracket" aria-hidden="true">]</span>
+    </span>
+  )
+}
+
+/** Steve's phone from the take, once the fix he tapped is verified, at 2x and 3x. */
+function MobilePicture() {
+  const src = '/img/happy-one/mobile-post-fix'
+  const set = (type: string) => `${src}-560.${type} 560w, ${src}-840.${type} 840w`
+  return (
+    <picture className="one-feature-picture">
+      <source type="image/avif" srcSet={set('avif')} sizes="280px" />
+      <img src={`${src}-560.webp`} srcSet={set('webp')} sizes="280px" width="840" height="1686" loading="lazy" decoding="async"
+        alt="Happy on an iPhone: the Checkout latency task, with the agent’s Verified card, Checkout p95 fixed: 830ms, down 42%, and 3 DB queries per request, was 47." />
+    </picture>
+  )
+}
+
+const DEMOS: Record<Demo, () => ReactNode> = {
+  models: () => <ModelPicker />,
+  answers: () => <AnswerCard />,
+  sidebar: () => <TaskSidebar />,
+  cluster: () => <ClusterCard />,
+  mobile: () => <MobilePicture />,
+}
+
+/** A row of its own: the words and the view, trading sides down the page; stacked on a phone. */
+function Feature({ id, title, body, demo, index }: (typeof features)[number] & { index: number }) {
+  const heading = `value-${id}`
+  return (
+    <section className="one-feature" data-side={index % 2 ? 'end' : 'start'} data-picture={demo} aria-labelledby={heading}>
+      <div className="one-feature-copy">
         <h2 id={heading}>{title}</h2>
         <p>{body}</p>
+        {demo === 'mobile' && <div className="one-feature-stores"><MobileDownloads /></div>}
       </div>
+      <div className="one-feature-visual">{DEMOS[demo]()}</div>
     </section>
   )
 }
@@ -124,8 +149,21 @@ function TalkToUs() {
   )
 }
 
-/** Text with its *starred* runs in the accent colour and its `\n` as line breaks. */
-function Accented({ text }: { text: string }) {
+/**
+ * Text with its *starred* runs in the accent colour, its `\n` as line breaks, and a `[bracketed]`
+ * run as an optional aside. The aside never breaks, and keeps the word before it and the
+ * punctuation after it on its line, so no line starts with a bracket.
+ */
+function Accented({ text }: { text: string }): ReactNode {
+  const aside = /(\S*)\[([^\]]+)\](\S*)/u.exec(text)
+  if (aside) {
+    const [whole, before, inside, after] = aside
+    return <>
+      <Accented text={text.slice(0, aside.index)} />
+      <span className="one-aside-run">{before}<Optional text={inside} />{after}</span>
+      <Accented text={text.slice(aside.index + whole.length)} />
+    </>
+  }
   return text.split(/\*([^*]+)\*/u).map((run, index) => index % 2
     ? <em key={index}>{run}</em>
     : run.split('\n').flatMap((part, line) => line ? [<br key={`${index}-${line}`} />, part] : [part]))
@@ -170,23 +208,24 @@ function usePastHeading() {
 }
 
 /**
- * The hero's downloads on the first screen. The store badges and the platforms row after them are
- * one stack, a gap apart (--one-stack-gap). If the bottom of the screen would cut one, or come
- * closer to one than the gap allows, the stack moves so the bottom of the screen crosses the gap
- * after the last row that fits, 80% of the gap above it and 20% below; up by a gap at most, down
- * as far as it takes. Self-contained: the prerendered page runs it from an inline script as soon as
- * the block is parsed, before its first paint (FirstScreenDownloads), and the app again after
- * layout and font changes.
+ * The hero's downloads on the first screen. The badges (wider than a phone the desktop download and
+ * both stores in one row, on a phone the two stores one above the other) and the platforms row
+ * after them are one stack, a gap apart (--one-stack-gap). If the bottom of the screen would cut
+ * one, or come closer to one than the gap allows, the stack moves so the bottom of the screen
+ * crosses the gap after the last row that fits, 80% of the gap above it and 20% below; up by a gap
+ * at most, down as far as it takes. Self-contained: the prerendered page runs it from an inline
+ * script as soon as the block is parsed, before its first paint (FirstScreenDownloads), and the app
+ * again after layout and font changes.
  */
 function placeFirstScreenDownloads(block: HTMLElement) {
-  const stack = block.querySelector<HTMLElement>('.one-mobile-downloads')
+  const stack = block.querySelector<HTMLElement>('.one-download-row')
   if (!stack) return
   stack.style.marginTop = ''
   const gap = parseFloat(getComputedStyle(block).rowGap) || 0
   const fold = document.documentElement.clientHeight
-  // In reading order, side-by-side badges as one row.
+  // In reading order, side-by-side badges as one row; phones hide the desktop download.
   const rows: { top: number; bottom: number }[] = []
-  for (const item of block.querySelectorAll<HTMLElement>('.one-store-download, .one-other-platforms')) {
+  for (const item of block.querySelectorAll<HTMLElement>('.one-primary-download, .one-store-download, .one-other-platforms')) {
     if (!item.offsetParent) continue
     const rect = item.getBoundingClientRect()
     const [top, bottom] = [rect.top + window.scrollY, rect.bottom + window.scrollY]
@@ -240,7 +279,7 @@ const noSubscription = () => () => {}
 
 /**
  * The homepage, in the phone apps' first-screen look, on one Grain Gradient surface from top to
- * bottom: the headline and demo, the downloads, eight value rows in a zig-zag, the downloads
+ * bottom: the headline and demo, the downloads, five value rows in a zig-zag, the downloads
  * again, and where to talk to us.
  */
 export default function DesktopApp() {
@@ -274,7 +313,8 @@ export default function DesktopApp() {
               <h1 id="one-heading">
                 {headline.lines.flatMap((line, index) => [index ? ' ' : '', <HeadlineLine key={line} line={line} />])}
               </h1>
-              {headline.sub && <p className="one-hero-tagline"><Accented text={headline.sub} /></p>}
+              {/* The card's narrow column takes the line plain: its bracketed run would not fit on one line. */}
+              {headline.sub && <p className="one-hero-tagline"><Accented text={ogPreview ? plainLine(headline.sub) : headline.sub} /></p>}
               {/* The note carries the GitHub stars; the link-preview card has a line of its own for them. */}
               <p ref={note} className="one-hero-note">
                 Free and open source
@@ -292,8 +332,11 @@ export default function DesktopApp() {
           <DownloadOptions id="download" macArchitecture={macArchitecture} onMacArchitectureChange={setMacArchitecture} analyticsLocation="hero" />
           <FirstScreenDownloads id="download" />
         </section>
-        <div className="one-values" id="product">
-          {values.map((value, index) => <ValueProposition key={value.title} {...value} index={index} />)}
+        <div className="one-features" id="product">
+          {features.map((feature, index) => <Fragment key={feature.id}>
+            {feature.team && <h2 className="one-team-intro">Built for teams</h2>}
+            <Feature {...feature} index={index} />
+          </Fragment>)}
         </div>
         <Downloads macArchitecture={macArchitecture} onMacArchitectureChange={setMacArchitecture} />
         <TalkToUs />

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import DesktopApp from './DesktopApp'
-import { HOME_HEADLINE } from './homeVariants'
+import { HOME_HEADLINE, plainLine } from './homeVariants'
 import { HERO_DEFAULT } from './homeVariantsDev'
 import { renderPath } from './prerender'
 import { Router } from './Router'
@@ -36,10 +36,14 @@ describe('Happy Desktop landing page', () => {
     const { container } = render(<DesktopApp />)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Happy')
-    // Kirill's line, plain: nothing in it takes the accent colour.
+    // Kirill's line: nothing in it takes the accent colour, and the team is its optional aside,
+    // its brackets hidden from screen readers and kept on one line with the word before them.
     const tagline = container.querySelector('.one-hero-tagline')!
-    expect(tagline.textContent).toBe('One place for you, your team, and your agents.')
+    expect(tagline.textContent).toBe('All-in-one workspace for you, your agents[, and your team].')
     expect(tagline.querySelector('em')).toBeNull()
+    expect([...tagline.querySelectorAll('.one-bracket')].map((bracket) => [bracket.textContent, bracket.getAttribute('aria-hidden')])).toEqual([['[', 'true'], [']', 'true']])
+    expect(tagline.querySelector('.one-aside-run')?.textContent).toBe('agents[, and your team].')
+    expect(plainLine(HOME_HEADLINE.sub!)).toBe('All-in-one workspace for you, your agents, and your team.')
     const note = container.querySelector('.one-hero-note')!
     const stars = note.querySelector('a')!
     expect(note.firstChild!.textContent!.trim()).toBe('Free and open source')
@@ -47,21 +51,21 @@ describe('Happy Desktop landing page', () => {
     expect(stars.getAttribute('href')).toBe('https://github.com/slopus/happy')
     expect(stars.querySelector('svg')).toBeTruthy()
     expect(stars.textContent).toBe('24k')
-    expect(stars.getAttribute('aria-label')).toBe('Happy on GitHub, 24,834 stars')
+    expect(stars.getAttribute('aria-label')).toBe('Happy on GitHub, 24,895 stars')
     const lines = [...container.querySelectorAll('.one-hero-copy p')].map((line) => line.textContent!)
     expect(lines.at(-1)).toBe('Free and open source24k')
     expect(lines.length).toBeLessThanOrEqual(2)
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(60)
-    // The only competitors on the page, once, in the last value row (DESIGN.md, Positioning).
-    expect(container.querySelector('.one-value:last-of-type p')?.textContent).toMatch(/^The open-source alternative to Cursor Projects, Claude Team, and Capy\. /)
-    expect([...container.querySelectorAll('main p, main h2')].filter((element) => /Cursor|Capy|Claude Team/.test(element.textContent!))).toHaveLength(1)
+    // No competitors on the homepage.
+    expect(container.querySelector('main')?.textContent).not.toMatch(/Cursor|Capy|Claude Team/)
     expect(container.textContent).not.toMatch(/remote server/i)
   })
 
-  it('keeps the copy short: eight value rows and the hero in under 240 words', () => {
+  it('keeps the copy short: five feature rows and the hero in under 240 words', () => {
     const { container } = render(<DesktopApp />)
     const words = [...container.querySelectorAll('main :is(h1, h2, p)')]
-      .filter((element) => !element.closest('.one-download-actions'))
+      // The app's own views are pictures of the app, not the page's copy.
+      .filter((element) => !element.closest('.one-download-actions, .one-feature-visual, .one-mobile-downloads'))
       .flatMap((element) => element.textContent!.split(/\s+/).filter(Boolean))
 
     expect(words.length).toBeLessThanOrEqual(240)
@@ -106,9 +110,10 @@ describe('Happy Desktop landing page', () => {
     expect(fold?.nextElementSibling).toBe(downloads)
     expect(downloads?.querySelector('.one-desktop-downloads')).toBeTruthy()
     expect(downloads?.querySelector('.one-mobile-downloads')).toBeTruthy()
-    // The stores come right after the desktop download, and every platform right after them.
-    expect(downloads?.querySelector('.one-desktop-downloads')?.nextElementSibling?.className).toBe('one-mobile-downloads')
-    expect(downloads?.querySelector('.one-mobile-downloads')?.nextElementSibling?.className).toBe('one-other-platforms')
+    // The stores share the desktop download's row, and every platform comes right after it.
+    const row = downloads?.querySelector('.one-download-row')
+    expect([...row!.children].map(child => child.className)).toEqual(['one-desktop-downloads', 'one-mobile-downloads'])
+    expect(row?.nextElementSibling?.className).toBe('one-other-platforms')
   })
 
   it('never mentions the CLI', () => {
@@ -145,36 +150,97 @@ describe('Happy Desktop landing page', () => {
     expect(container.querySelector('#download-again .one-download-actions')).toBeTruthy()
   })
 
-  it('runs demo, downloads, the eight values in the docs\' story order, downloads again, then Talk to us', () => {
+  it('runs demo, downloads, the five features from your models to the team and the phone, downloads again, then Talk to us', () => {
     const { container } = render(<DesktopApp />)
     const main = container.querySelector('main')!
 
     expect([...main.children].map((child) => child.className.split(' ')[0])).toEqual([
-      'one-hero', 'one-values', 'one-download', 'one-talk',
+      'one-hero', 'one-features', 'one-download', 'one-talk',
     ])
-    const sections = [...main.querySelectorAll('.one-value')]
+    const sections = [...main.querySelectorAll('.one-feature')]
     expect(sections.map((section) => section.querySelector('h2')?.textContent)).toEqual([
-      "See who's working on what",
-      'Bots that own a job',
-      'What the team made today',
-      'Exactly enough access',
-      "Your computers and the team's",
-      'Use all your subscriptions',
-      'F1 Fast Mobile',
-      'Open source, MIT',
+      'Use the subscriptions you already pay for',
+      'Answers you can tap',
+      "Always know who's working on what",
+      'Plugins and secrets, scoped by role',
+      'Beautiful mobile experience',
     ])
-    // A zig-zag: the emoji starts on the left, then trades sides.
-    expect(sections.map((section) => section.getAttribute('data-side'))).toEqual(['start', 'end', 'start', 'end', 'start', 'end', 'start', 'end'])
-    for (const section of sections) expect(section.querySelector(':scope > canvas.one-emoji')).toBeTruthy()
+    // A zig-zag: the words start on the left, then trade sides with the picture.
+    expect(sections.map((section) => section.getAttribute('data-side'))).toEqual(['start', 'end', 'start', 'end', 'start'])
+    // "Built for teams" opens the team's rows.
+    const intro = main.querySelector('.one-team-intro')!
+    expect([intro.tagName, intro.textContent, intro.nextElementSibling?.querySelector('h2')?.textContent])
+      .toEqual(['H2', 'Built for teams', "Always know who's working on what"])
   })
 
-  it('serves the emoji canvases at zero size, so Safari Reader never takes a 2D context on one', () => {
-    const container = document.createElement('div')
-    container.innerHTML = renderPath('/')
-    const canvases = [...container.querySelectorAll('canvas.one-emoji')]
+  it('draws the app’s own views to try, and the phone as a still in its frame', async () => {
+    vi.useFakeTimers()
+    const { container } = render(<DesktopApp />)
+    const visual = (id: string) => container.querySelector(`.one-feature[data-picture='${id}'] .one-feature-visual`)!
 
-    expect(canvases).toHaveLength(8)
-    for (const canvas of canvases) expect([canvas.getAttribute('width'), canvas.getAttribute('height')]).toEqual(['0', '0'])
+    // The model list, with each service's account and what is left of its week; Claude's accounts
+    // are open beside it, with the week and session of the one in use. No effort.
+    const models = visual('models')
+    expect([...models.querySelectorAll('.hd-models-service-name')].map((name) => name.textContent)).toEqual(['Claude', 'Codex', 'Grok', 'Antigravity'])
+    expect([...models.querySelectorAll('.hd-models-service > .hd-row')].map((row) => row.textContent)).toEqual(['Fable 5.2', 'Opus 5.5 1M', 'GPT-6.2 Sol', 'GPT-6.2 Astra', 'Grok 4.7', 'Gemini 4 Hydrogen'])
+    expect(models.textContent).not.toMatch(/Effort|Medium|Current CLI/)
+    expect([...models.querySelectorAll('.hd-account-email')].map((email) => email.textContent)).toEqual(['kirill@gmail.com', 'kirill@happy.engineering'])
+    expect(models.querySelector('.hd-usage')!.textContent).toBe('Week63% leftResets Mon 9:00Session88% leftResets in 2h 14m')
+    fireEvent.click(within(models as HTMLElement).getByRole('menuitemradio', { name: /kirill@happy.engineering/ }))
+    expect(models.querySelector('.hd-usage')!.textContent).toBe('Week21% leftResets Thu 18:00Session47% leftResets in 41m')
+    // Another service's accounts, and a model under it.
+    fireEvent.click(within(models as HTMLElement).getByRole('button', { name: /^Codex accounts/ }))
+    expect(models.querySelector('.hd-accounts-title')!.textContent).toBe('Codex accounts')
+    fireEvent.click(within(models as HTMLElement).getByRole('button', { name: 'Gemini 4 Hydrogen' }))
+    expect(models.querySelector('.hd-row[data-selected]:not(.hd-account)')!.textContent).toBe('Gemini 4 Hydrogen')
+
+    // The answer, in its chat: the take's card with Fix the N+1 query picked, Steve's message
+    // and the agent at work; a tap sends it again, and the agent answers with the verified fix.
+    const answers = visual('answers')
+    expect([...answers.querySelectorAll('.hd-stat-value')].map((value) => value.textContent)).toEqual(['1.43s', '47'])
+    expect([...answers.querySelectorAll('.hd-chip')].map((chip) => chip.textContent)).toEqual(['Fix the N+1 query', 'Revert v2.14', 'Show the diff'])
+    expect(answers.querySelector('.hd-chip[data-picked]')!.textContent).toBe('Fix the N+1 query')
+    expect([...answers.querySelectorAll('.hd-bubble')].map((bubble) => bubble.textContent)).toEqual(['Fix the N+1 query'])
+    expect(answers.querySelector('.hd-working')!.textContent).toBe('Working')
+    expect(answers.querySelector('.hd-plot')!.getAttribute('aria-label')).toContain('v2.10 0.81s, v2.11 0.91s, v2.12 0.77s, v2.13 0.87s, v2.14 1.43s')
+    fireEvent.click(within(answers as HTMLElement).getByRole('button', { name: 'Fix the N+1 query' }))
+    await act(async () => { vi.advanceTimersByTime(1400) })
+    expect(answers.querySelector('.hd-working')).toBeNull()
+    expect([...answers.querySelectorAll('.hd-stat-value')].map((value) => value.textContent)).toEqual(['1.43s', '47', '830ms', '3'])
+    expect(answers.textContent).toContain('Patched and verified')
+    vi.useRealTimers()
+
+    // The sidebar: Kirill's and Steve's tasks, each with its owner's face; a tap opens one.
+    const sidebar = visual('sidebar')
+    expect([...sidebar.querySelectorAll('.hd-task-title')].map((title) => title.textContent)).toEqual([
+      'Checkout latency', 'Fix checkout N+1', 'Team Servers', 'iOS server codes', 'Desktop sign-in', 'Agent sign-in', 'iOS Overlay Layout', 'iOS Send Fixes', 'Activity Feed Design', '11labs Mobile', 'Mobile Voice',
+    ])
+    // The working mark on each task at work, and on the task its working subtask is under.
+    expect([...sidebar.querySelectorAll('.hd-task')].filter((task) => task.querySelector('.hd-spinner')).map((task) => task.querySelector('.hd-task-title')!.textContent))
+      .toEqual(['Checkout latency', 'Fix checkout N+1', 'Team Servers', 'iOS server codes'])
+    expect(sidebar.querySelector('.hd-task[data-active]')!.textContent).toContain('Checkout latency')
+    fireEvent.click(within(sidebar as HTMLElement).getByRole('button', { name: /iOS server codes/ }))
+    expect(sidebar.querySelector('.hd-task[data-active]')!.textContent).toContain('iOS server codes')
+    for (const image of sidebar.querySelectorAll('img')) expect(existsSync(`public${image.getAttribute('src')}`), image.getAttribute('src')!).toBe(true)
+
+    // The cluster's card: what admins keep, and what developers' agents may use; Vercel is split.
+    const cluster = container.querySelector('.cluster-card')!
+    expect([...cluster.querySelectorAll('.cluster-group-label')].map((label) => label.textContent)).toEqual(['Admins only', 'Developers'])
+    expect([...cluster.querySelectorAll('[data-service="vercel"]')].map((item) => item.textContent)).toEqual(['Vercel deploys', 'Vercel logs'])
+    expect(cluster.textContent).not.toMatch(/Plugin(?!s &)|Coming soon/)
+
+
+    // The phone: a still at 2x and 3x, below the first screen, sized and described.
+    const phone = visual('mobile').querySelector('img')!
+    expect(phone.getAttribute('loading')).toBe('lazy')
+    expect(phone.alt.length).toBeGreaterThan(40)
+    for (const file of phone.getAttribute('srcset')!.split(', ').map((entry) => entry.split(' ')[0])) {
+      for (const type of ['webp', 'avif']) expect(existsSync(`public${file.replace('.webp', `.${type}`)}`), file).toBe(true)
+    }
+    // The store badges and their ratings, right under the phone's words.
+    const stores = container.querySelector('.one-feature[data-picture=\'mobile\'] .one-feature-copy .one-mobile-downloads')!
+    expect([...stores.querySelectorAll('a.store-button')].map((link) => link.getAttribute('aria-label'))).toEqual(['Download Happy on the App Store', 'Get Happy on Google Play'])
+    expect([...stores.querySelectorAll('.store-rating')].map((rating) => rating.textContent)).toEqual(['★★★★★4.91,000+ ratings', '★★★★★5.03.2k+ reviews'])
   })
 
   it('stands on one gradient surface, with no panels', () => {
@@ -185,21 +251,19 @@ describe('Happy Desktop landing page', () => {
     expect(container.querySelector('.one-grain, .one-value-panel, .one-stage-grain')).toBeNull()
   })
 
-  it('explains each value in about 100 characters, about the same length, F1 Fast Mobile in Kirill\'s words', () => {
+  it('explains each feature in a sentence or two of about the same length', () => {
     const { container } = render(<DesktopApp />)
-    const bodies = [...container.querySelectorAll('.one-value p')].map((body) => body.textContent!)
-    const f1 = 'Ever heard about a mobile app getting a speeding ticket? We just got one!'
-    // Kirill's line, then the homepage's one line about the phone, linked to the phone app's page.
-    expect(bodies).toContain(`${f1} Pair your phone to follow your agents.`)
-    const pair = [...container.querySelectorAll('.one-value p a')].find((link) => link.textContent === 'Pair your phone')
-    expect(pair?.getAttribute('href')).toBe('/mobile-app/')
-    // The phone app's page under the name people search for.
+    const bodies = [...container.querySelectorAll('.one-feature-copy > p')].map((body) => body.textContent!)
+    // The rows link nowhere but the phone's store badges; the phone app's page keeps its footer link,
+    // under the name people search for.
+    expect([...container.querySelectorAll('.one-feature a')].every((link) => link.matches('.store-button'))).toBe(true)
+    expect(container.textContent).not.toMatch(/Pair your phone/)
     expect([...container.querySelectorAll('a[href="/mobile-app/"]')].map((link) => link.textContent)).toContain('Claude Code mobile app')
-    const lengths = bodies.filter((body) => !body.startsWith(f1)).map((body) => body.length)
+    const lengths = bodies.map((body) => body.length)
 
-    expect(Math.min(...lengths)).toBeGreaterThanOrEqual(90)
-    expect(Math.max(...lengths)).toBeLessThanOrEqual(110)
-    expect(Math.max(...lengths) - Math.min(...lengths)).toBeLessThanOrEqual(10)
+    expect(bodies).toHaveLength(5)
+    expect(Math.min(...lengths)).toBeGreaterThanOrEqual(100)
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(170)
   })
 
   it('does not claim a relay that only sees ciphertext or sessions already on the phone', () => {
@@ -244,7 +308,10 @@ describe('Happy Desktop landing page', () => {
     const css = readFileSync('src/grain-gradient.css', 'utf8')
     const head = readFileSync('index.html', 'utf8')
 
-    // The head decides, before the stylesheet: only on a GPU, and never with reduced motion.
+    // The head decides, before the stylesheet: wider than a phone, only on a GPU, and never with
+    // reduced motion. Phones never start WebGL: it crashed some of them.
+    expect(head).toMatch(/const wide = !matchMedia\('\(max-width: 699\.98px\)'\)\.matches/)
+    expect(head).toMatch(/const likely = wide && /)
     expect(head).toMatch(/failIfMajorPerformanceCaveat: true[\s\S]*dataset\.grain = 'shader'[\s\S]*<\/head>/)
     expect(head).toMatch(/\(prefers-reduced-motion: reduce\)/)
     // Otherwise it preloads the still's top right corner, never the bottom left.
@@ -266,6 +333,24 @@ describe('Happy Desktop landing page', () => {
     expect(renderer).toMatch(/delete document\.documentElement\.dataset\.grain/)
   })
 
+  it('plays the phone corners recorded, at 2x or 3x as the screen draws them, on a still of their first frame', () => {
+    const container = document.createElement('div')
+    container.innerHTML = renderPath('/')
+    const sources = [...container.querySelectorAll('.home-grain .grain-corner source')]
+    // A still of each corner's frame 0, light and dark, at both sizes.
+    expect(sources).toHaveLength(4)
+    for (const source of sources) {
+      const files = source.getAttribute('srcset')!.split(', ').map((entry) => entry.split(' ')[0])
+      expect(files.map((file) => file.replace(/.*-(\dx)\.avif$/, '$1'))).toEqual(['2x', '3x'])
+      for (const file of files) expect(existsSync(`public${file}`), file).toBe(true)
+    }
+    // Each still's movie, at the same sizes.
+    for (const corner of ['top-right', 'bottom-left']) for (const scheme of ['light', 'dark']) for (const size of ['2x', '3x']) {
+      expect(existsSync(`public/video/grain/${corner}-${scheme}-${size}.mp4`), `${corner}-${scheme}-${size}`).toBe(true)
+    }
+    expect(readFileSync('src/GrainGradient.tsx', 'utf8')).toMatch(/-\$\{tier\(size\)\.name\}\.mp4/)
+  })
+
   it('draws the shader near the page\'s ends, in one context off the main thread, its two halves blended across the middle', async () => {
     const { grainGradientFragmentShader } = await import('./grainGradientShader')
     const renderer = readFileSync('src/grainGradientRenderer.ts', 'utf8')
@@ -284,6 +369,11 @@ describe('Happy Desktop landing page', () => {
     // A hard switch between the halves' noise drew a vertical line wherever colour crossed the middle.
     expect(grainGradientFragmentShader).toMatch(/float right = smoothstep\(/)
     expect(grainGradientFragmentShader).not.toMatch(/step\(\.5 \* width, css\.x\)/)
+    // The grain never moves: a piece that does bakes it once, and each frame works out only the
+    // colour's shape. A frame drawn once is drawn in one pass.
+    expect(grainGradientFragmentShader).toMatch(/if \(u_pass == 1\.\) \{/)
+    expect(grainGradientFragmentShader).toMatch(/if \(u_pass == 2\.\) \{\s+vec4 baked = texture2D\(u_grain/)
+    expect(worker).toMatch(/animate \? bakedFor\(rect, near\) : undefined/)
   })
 
   it('ignores the variants in the URL outside the dev server, and never loads the switcher', () => {
@@ -461,7 +551,7 @@ describe('site header', () => {
 
       expect(screen.queryByRole('group', { name: 'Choose a product' })).toBeNull()
       expect(within(navigation).getAllByRole('link').map((link) => link.textContent)).toEqual(['Docs', '24k'])
-      expect(within(navigation).getByRole('link', { name: 'Happy on GitHub, 24,834 stars' })).toBeTruthy()
+      expect(within(navigation).getByRole('link', { name: 'Happy on GitHub, 24,895 stars' })).toBeTruthy()
       expect(within(navigation).getByRole('link', { name: 'Docs' }).getAttribute('href')).toBe('/welcome/')
       unmount()
     }

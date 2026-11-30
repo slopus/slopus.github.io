@@ -93,12 +93,11 @@
 .one-hero-stars:hover { color: var(--home-accent); }
 /* The headline, at most one short line under it, and the note. The first-screen fit
    (happy-one.css) counts the headline's lines at its own size and the line under it, if any:
-   the header's 60px where it takes room, the hero's top (32px), heading margin 8px, note 24px, movie
-   gap 12px, stage padding 12px, download padding 8px, badge with its architecture selector
-   70px, then the store badges with their ratings and the gap above them, 82px, and 10px under
-   the ratings. The platforms row is kept off this screen (DesktopApp). The recording ends 20px
-   above the badge. */
-.happy-home .one-hero { --hero-header: 60px; --hero-h1: clamp(1.9rem, 3.7vw, 3.3rem); --hero-kicker: 0px; --hero-sub-gap: calc(min(var(--hero-sub-lines, 0), 1) * .9rem); --hero-top: 2rem; --one-hero-reserved: calc(226px + var(--hero-top) + var(--hero-header) + var(--hero-kicker) + var(--hero-sub-gap) + var(--hero-sub-lines, 0) * 1.9rem + var(--hero-lines, 2) * 1.04 * var(--hero-h1)); }
+   the header's 60px where it takes room, the hero's top (32px), heading margin 5.6px, note 20px,
+   movie gap 12px, stage padding 12px, download padding 8px, the row of the desktop download and
+   both stores with the line under each, 72px, and 10px under it. The platforms row is kept off
+   this screen (DesktopApp). The recording ends 20px above the badges. */
+.happy-home .one-hero { --hero-header: 60px; --hero-h1: clamp(1.9rem, 3.7vw, 3.3rem); --hero-kicker: 0px; --hero-sub-gap: calc(min(var(--hero-sub-lines, 0), 1) * .9rem); --hero-top: 2rem; --one-hero-reserved: calc(139.6px + var(--hero-top) + var(--hero-header) + var(--hero-kicker) + var(--hero-sub-gap) + var(--hero-sub-lines, 0) * 1.9rem + var(--hero-lines, 2) * 1.04 * var(--hero-h1)); }
 @media (min-width: 701px) {
   .happy-home:not([data-social-preview]) .one-hero { padding-top: var(--hero-top); }
 }
@@ -121,34 +120,45 @@
 .happy-home .one-hero-tagline { color: var(--home-ink); }
 .happy-home:not([data-social-preview]) .one-hero-tagline { max-width: 36rem; margin: 0 auto .9rem; font-size: 1.3rem; line-height: 1.45; text-wrap: balance; }
 .happy-home .one-hero-tagline em { color: var(--home-accent); font-style: normal; font-weight: 600; white-space: nowrap; }
+/* An optional aside, set like a CLI's optional syntax (Accented in DesktopApp.tsx): the brackets
+   in mono, at its lightest weight and muted; the clause inside quieter than the sentence; the full
+   stop after it in ink. One unbreakable run with the word before it, so no line opens on "[,". */
+.happy-home .one-aside-run { white-space: nowrap; }
+.happy-home .one-bracket { color: color-mix(in srgb, var(--home-ink) 42%, transparent); font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace; font-weight: 400; }
+.happy-home .one-optional-text { opacity: .62; }
 /* The name above a heading that says the rest. */
 .happy-home .one-hero-kicker { margin: 0 0 .35rem; color: var(--home-ink); font: 700 2.4rem/1.1 'Bricolage Grotesque', 'Bricolage Grotesque Fallback', 'IBM Plex Sans', 'IBM Plex Sans Fallback', 'IBM Plex Sans Fallback Roboto', sans-serif; letter-spacing: -.04em; }
 
 .happy-home .one-mac-architecture, .happy-home .one-platform-links { color: var(--home-ink-2); }
 .happy-home .one-platform-links a:hover { color: var(--home-ink); }
-.happy-home .one-mac-architecture:focus-visible { outline-color: var(--home-ink); }
+.happy-home .one-mac-architecture:has(> select:focus-visible) { outline-color: var(--home-ink); }
 .happy-home .one-mac-architecture option { color: #14112e; background: #ffffff; }
 .happy-home .one-store-download .store-rating strong { color: var(--home-ink); }
 .happy-home .one-store-download .store-count { color: var(--home-ink-2); }
 .happy-home .one-brew-line { font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace; }
 .happy-home .one-desktop-button:focus-visible, .happy-home .one-brew-command button:focus-visible { outline-color: var(--home-accent); }
 
-/* What you get: five rows of two columns, the emoji and the words trading sides. Whatever is on
-   the left starts on the same left edge and whatever is on the right ends on the same right
-   edge, so the emoji of one row and the words of the next line up. The emoji's box is pulled out
-   by its empty margin (AnimatedEmoji.tsx), so the drawing itself meets the edge. */
-.one-values { --value-emoji: 10.8rem; display: grid; gap: 2.5rem; width: min(42rem, calc(100% - 64px)); margin: 0 auto; padding-block: 5rem 2rem; }
-.one-value { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.one-value[data-side='end'] { flex-direction: row-reverse; }
-.one-value > .one-emoji { flex: none; display: block; width: var(--value-emoji); height: auto; aspect-ratio: 1; margin-left: calc(var(--value-emoji) * var(--emoji-left, 0) * -1); opacity: 0; transition: opacity .4s ease; filter: drop-shadow(0 16px 26px var(--home-shadow)); }
-.one-value[data-side='end'] > .one-emoji { margin-left: 0; margin-right: calc(var(--value-emoji) * var(--emoji-right, 0) * -1); }
-.one-value > .one-emoji[data-ready] { opacity: 1; }
-/* Taps replay it: no highlight, and quick taps never zoom. */
-.one-value > .one-emoji { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.one-value-copy { flex: 0 1 22rem; min-width: 0; }
-.happy-home .one-value h2 { margin: 0 0 .6rem; font-size: clamp(1.75rem, 2.7vw, 2.25rem); line-height: 1.15; }
-.one-value-copy p { margin: 0; color: var(--home-ink-2); font-size: 1.18rem; line-height: 1.55; text-wrap: pretty; }
-.one-value-copy p a { color: var(--home-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+/* What you get: rows on two even columns, the words and the app's own view trading sides. The
+   words sit in the top corner of their column, each view on its column's outer edge, so every row
+   keeps the same rails. */
+.one-features { display: grid; gap: 5rem; width: min(70rem, calc(100% - 64px)); margin: 0 auto; padding-block: 6rem 3rem; }
+.one-feature { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 4rem; }
+.one-feature[data-side='end'] > .one-feature-copy { order: 2; }
+/* A little down, so the heading's first line meets the first line of the view beside it. */
+.one-feature-copy { min-width: 0; padding-top: .6rem; }
+.happy-home .one-feature h2 { margin: 0 0 .7rem; font-size: clamp(1.75rem, 2.7vw, 2.25rem); line-height: 1.15; text-wrap: balance; }
+.one-feature-copy p { margin: 0; color: var(--home-ink-2); font-size: 1.18rem; line-height: 1.55; text-wrap: pretty; }
+.one-feature-visual { display: flex; justify-content: flex-end; min-width: 0; }
+.one-feature[data-side='end'] > .one-feature-visual { justify-content: flex-start; }
+.one-feature-picture { display: block; width: min(100%, 300px); }
+/* The phone is its own frame: no box around it, its shadow following its outline. */
+.one-feature-picture img { display: block; width: 100%; height: auto; filter: drop-shadow(0 24px 32px var(--home-shadow)); }
+/* The phone's words end on the store badges and their ratings, as under the hero. */
+.one-feature-stores { margin-top: 1.6rem; }
+.one-feature-stores .one-mobile-downloads { justify-content: flex-start; gap: 1rem 1.25rem; }
+.one-feature-stores .store-button { width: 148px; height: 46px; }
+/* Opens the team's rows, on the left rail. */
+.happy-home .one-team-intro { margin: 1.5rem 0 -1.5rem; color: var(--home-ink); font-size: clamp(2.2rem, 4.2vw, 3.2rem); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
 
 /* The downloads again: just the buttons. */
 .happy-home #download-again { padding-block: 3.5rem 1rem; }
@@ -174,17 +184,20 @@
      first screen where they can; the recording keeps its size. */
   .happy-home:not([data-social-preview]) .one-hero-fold { min-height: 0; justify-content: flex-start; gap: clamp(1.25rem, 100svh - 680px, 3.75rem); padding-top: 1.25rem; }
   .happy-home .one-hero-kicker { font-size: 2rem; }
-  /* Each emoji still beside its words, trading sides; the words take the rest of the row. */
-  .one-values { --value-emoji: clamp(4rem, 19vw, 5rem); gap: 3rem; width: calc(100% - 40px); padding-block: 3.5rem 1rem; }
-  .one-value-copy { flex: 1 1 0; }
-  /* Filled line by line: balanced, a narrow column breaks "End-to-end" at its hyphen. */
-  .happy-home .one-value h2 { text-wrap: wrap; }
-  .happy-home .one-value h2 { margin-bottom: .6rem; font-size: 1.65rem; }
-  .one-value-copy p { font-size: 1.06rem; }
+  /* Stacked: the words, then the picture under them. */
+  .one-features { gap: 4rem; width: calc(100% - 40px); padding-block: 4rem 1.5rem; }
+  .one-feature { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+  .one-feature[data-side='end'] > .one-feature-copy { order: 0; }
+  .one-feature-copy { padding-top: 0; }
+  .one-feature-visual, .one-feature[data-side='end'] > .one-feature-visual { justify-content: center; }
+  .one-feature-stores .one-mobile-downloads { justify-content: center; }
+  .happy-home .one-feature h2 { margin-bottom: .6rem; font-size: 1.65rem; text-wrap: wrap; }
+  .one-feature-copy p { font-size: 1.06rem; }
+  .happy-home .one-team-intro { margin: 0 0 -1.25rem; font-size: clamp(2rem, 9vw, 2.4rem); }
   .one-talk { padding-block: 2rem 4rem; }
   .happy-home .one-talk h2 { font-size: 1.4rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .one-value > .one-emoji, .one-talk-links a { transition: none; }
+  .one-talk-links a { transition: none; }
 }

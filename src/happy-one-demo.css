@@ -5,8 +5,10 @@
    allows: it shrinks (never below 36% of the column) until the heading, copy, window, and primary
    download fit the viewport height. The hero supplies --one-hero-reserved, the height of
    everything else on that first screen; the take supplies --desktop-w and --desktop-h. It is at
-   most 84% of the column and 968px, where the recorded app's 16px text renders at 1.1×, and
-   leaves room right of it for about half the phone.
+   most as wide as leaves the whole phone in view beside it (65vw - 24px), and 1100px, where the
+   recorded app's 16px text renders at 1.25× and the 2266px movie is still drawn at least a
+   device pixel to a pixel on a 2x screen. Narrower than about 1200px it may still reach 760px
+   (and 84% of the column, and 76vw - 24px), leaving room right of it for about half the phone.
    The phone is 84% of the window's height and stands beside it, hanging a little below. Where
    the screen ends first, it stays at least 55% in view and peeks in from the edge. For its part
    of the story it comes forward 1.18×, moving left only as far as the screen's edge needs. As
@@ -14,7 +16,7 @@
    and slides in by half of whatever the edge hides. */
 .one-demo-stage {
   --desktop-fit: calc((100vh - var(--one-hero-reserved, 0px)) * var(--desktop-w) / var(--desktop-h));
-  --desktop-width: clamp(36cqw, var(--desktop-fit), min(84cqw, 968px, 76vw - 24px));
+  --desktop-width: clamp(36cqw, var(--desktop-fit), min(max(65vw - 24px, min(84cqw, 76vw - 24px, 760px)), 1100px));
   --desktop-height: calc(var(--desktop-width) * var(--desktop-h) / var(--desktop-w));
   --phone-width: calc(var(--desktop-height) * .84 * 1406 / 2822);
   --phone-gap: clamp(8px, 1.2cqw, 16px);
