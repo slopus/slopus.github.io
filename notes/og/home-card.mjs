@@ -25,12 +25,12 @@ const playwright = await import(process.env.PLAYWRIGHT ?? 'playwright')
 const { chromium } = playwright.default ?? playwright
 const root = path.resolve(import.meta.dirname, '../..')
 const split = path.resolve(process.argv[2] ?? '')
-const CARD = path.join(root, 'public/og/happy-home-v31.png')
+const CARD = path.join(root, 'public/og/happy-home-v32.png')
 const VIDEO = path.join(root, 'public/video/happy-home-og.mp4')
 
-// Gen UI take 3. The window from 37.6s, just after verified, to 41.4s, before the take's own loop
-// dissolve; the phone from 29.5s, Steve's message in under the chart.
-const DESKTOP_START = 37.6, PHONE_START = 29.5, SECONDS = 3.8, FPS = 30, DISSOLVE = .5
+// Gen UI take 4. The window from 25.3s, just after verified (25.13s), to 29.1s, well before the
+// take's own loop dissolve (32.82s); the phone from 16.9s, Steve's message in under the chart.
+const DESKTOP_START = 25.3, PHONE_START = 16.9, SECONDS = 3.8, FPS = 30, DISSOLVE = .5
 const FRAMES = Math.round(SECONDS * FPS)
 // The window's left edge, from under Steve's message to its foot, in the app's CSS px, drawn at
 // ZOOM: it runs off the card's top, right and bottom edges.

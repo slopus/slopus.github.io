@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 
 /**
  * The homepage's feature rows, drawn as Happy Desktop draws them in its dark theme, to try: pick a
@@ -39,18 +39,16 @@ type Service = { id: string; label: string; accounts: readonly Account[]; models
 // The emails and readings are examples.
 const SERVICES: readonly Service[] = [
   { id: 'claude', label: 'Claude', models: [{ id: 'fable-5-2', label: 'Fable 5.2' }, { id: 'opus-5-5', label: 'Opus 5.5 1M' }], accounts: [
-    { email: 'kirill@gmail.com', week: 63, session: 88, resets: 'Mon 9:00', session_resets: 'in 2h 14m' },
+    { email: 'steve@korshakov.com', week: 63, session: 88, resets: 'Mon 9:00', session_resets: 'in 2h 14m' },
     { email: 'kirill@happy.engineering', week: 21, session: 47, resets: 'Thu 18:00', session_resets: 'in 41m' },
   ] },
   { id: 'codex', label: 'Codex', models: [{ id: 'gpt-6-2-sol', label: 'GPT-6.2 Sol' }, { id: 'gpt-6-2-astra', label: 'GPT-6.2 Astra' }], accounts: [
     { email: 'kirill@happy.engineering', week: 74, session: 92, resets: 'Wed 12:00', session_resets: 'in 3h 5m' },
-    { email: 'kirill@gmail.com', week: 38, session: 100, resets: 'Sat 7:00', session_resets: 'in 5h' },
+    { email: 'steve@korshakov.com', week: 38, session: 100, resets: 'Sat 7:00', session_resets: 'in 5h' },
   ] },
-  { id: 'grok', label: 'Grok', models: [{ id: 'grok-4-7', label: 'Grok 4.7' }], accounts: [
-    { email: 'kirill@gmail.com', week: 90, session: 95, resets: 'Sun 10:00', session_resets: 'in 4h 30m' },
-  ] },
-  { id: 'antigravity', label: 'Antigravity', models: [{ id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' }], accounts: [
-    { email: 'kirill@gmail.com', week: 55, session: 80, resets: 'Tue 8:00', session_resets: 'in 1h 50m' },
+  { id: 'antigravity', label: 'Antigravity', models: [{ id: 'gemini-4-neon', label: 'Gemini 4 Neon' }], accounts: [
+    { email: 'steve@korshakov.com', week: 55, session: 80, resets: 'Tue 8:00', session_resets: 'in 1h 50m' },
+    { email: 'kirill@happy.engineering', week: 82, session: 94, resets: 'Fri 14:00', session_resets: 'in 3h 20m' },
   ] },
 ]
 
@@ -100,8 +98,6 @@ export function ModelPicker() {
             ))}
           </div>
         ))}
-        <hr />
-        <span className="hd-row hd-models-footer">Manage accounts</span>
       </div>
       {service && current && (
         <div className="hd hd-accounts" role="menu" aria-label={`${service.label} accounts`}>
@@ -118,7 +114,6 @@ export function ModelPicker() {
             <p data-primary=""><span className="hd-usage-label">Week</span><Gauge left={current.week} word /><span className="hd-usage-resets">Resets {current.resets}</span></p>
             <p><span className="hd-usage-label">Session</span><Gauge left={current.session} word /><span className="hd-usage-resets">Resets {current.session_resets}</span></p>
           </div>
-          <span className="hd-row hd-models-footer">Add account</span>
         </div>
       )}
     </div>
@@ -212,7 +207,6 @@ function Verified() {
     <div className="hd-card">
       <div className="hd-card-head">
         <span className="hd-card-title">{CHECK()}<span>Checkout p95 — fixed<small>storefront · fix-checkout-n-plus-1</small></span></span>
-        <span className="hd-badge" data-tone="success">{CHECK(12)}Verified</span>
       </div>
       <div className="hd-stats">
         <Stat label="p95 latency" value="830ms" delta="-42%" tone="success" />
@@ -247,31 +241,26 @@ function Reply({ choice }: { choice: number }) {
 
 /**
  * The agent's card, as the take has it, and Steve's tap on it, sent as his message, with the agent at
- * work on it. Tapping a choice sends it again and the agent answers. It keeps the height it first
- * had, so the page never moves: new messages come in at its foot, as in a chat.
+ * work on it. Tapping a choice sends it again and the agent answers directly below, without an outer
+ * frame or internal scrolling.
  */
 export function AnswerCard() {
   const [choice, setChoice] = useState(0)
+  const [picked, setPicked] = useState(false)
   const [answered, setAnswered] = useState(false)
-  const [height, setHeight] = useState<number>()
-  const thread = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (height === undefined || answered) return
+    if (!picked || answered) return
     const timer = setTimeout(() => setAnswered(true), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1300)
     return () => clearTimeout(timer)
-  }, [choice, height, answered])
-  useEffect(() => {
-    const element = thread.current
-    if (element && height !== undefined && element.scrollTo) element.scrollTo({ top: element.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  }, [choice, answered, height])
+  }, [choice, picked, answered])
   const pick = (index: number) => {
-    setHeight(height ?? thread.current?.offsetHeight)
+    setPicked(true)
     setChoice(index)
     setAnswered(false)
   }
   return (
     <div className="hd hd-transcript" role="group" aria-label="Try an answer from a Happy agent">
-      <div ref={thread} className="hd-thread" style={height === undefined ? undefined : { height }} data-held={height === undefined ? undefined : ''}>
+      <div className="hd-thread">
         <Diagnosis picked={choice} onPick={pick} />
         <div className="hd-message">
           <p className="hd-author"><img src={`${UI}/steve.webp`} alt="" width="14" height="14" loading="lazy" decoding="async" />Steve</p>

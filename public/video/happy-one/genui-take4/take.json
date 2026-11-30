@@ -1,7 +1,7 @@
 {
   "fps": 60,
-  "frames": 2524,
-  "seconds": 42.06666666666667,
+  "frames": 2005,
+  "seconds": 33.416666666666664,
   "desktop": {
     "width": 2912,
     "height": 1800
@@ -11,34 +11,24 @@
     "height": 2622
   },
   "phonePart": [
-    9.366666666666667,
-    30.533333333333335
+    10.916666666666666,
+    18.116666666666667
   ],
   "phoneStates": [
     {
       "state": "forward",
-      "from": 9.366666666666667,
-      "to": 12.583333333333334
+      "from": 10.916666666666666,
+      "to": 18.116666666666667
     },
     {
       "state": "tucked",
-      "from": 12.583333333333334,
-      "to": 23.533333333333335
+      "from": 18.116666666666667,
+      "to": 25.133333333333333
     },
     {
       "state": "forward",
-      "from": 23.533333333333335,
-      "to": 30.533333333333335
-    },
-    {
-      "state": "tucked",
-      "from": 30.533333333333335,
-      "to": 37.483333333333334
-    },
-    {
-      "state": "forward",
-      "from": 37.483333333333334,
-      "to": 42.06666666666667
+      "from": 25.133333333333333,
+      "to": 33.416666666666664
     }
   ],
   "cues": [
@@ -47,70 +37,32 @@
       "seconds": 0
     },
     {
-      "name": "model-scan",
-      "seconds": 1.8666666666666667
-    },
-    {
-      "name": "model-chosen",
-      "seconds": 5.15
-    },
-    {
       "name": "typing-started",
-      "seconds": 6.7
-    },
-    {
-      "name": "phone-enter",
-      "seconds": 9.366666666666667
+      "seconds": 5.3
     },
     {
       "name": "sent",
-      "seconds": 10.5
-    },
-    {
-      "name": "task-created",
-      "seconds": 10.5,
-      "rect": {
-        "x": 62,
-        "y": 458,
-        "width": 274,
-        "height": 32
-      }
-    },
-    {
-      "name": "phone-task",
-      "seconds": 10.983333333333333
-    },
-    {
-      "name": "working",
-      "seconds": 11.933333333333334
-    },
-    {
-      "name": "phone-tuck",
-      "seconds": 12.583333333333334
-    },
-    {
-      "name": "card",
-      "seconds": 19.8
+      "seconds": 7.5
     },
     {
       "name": "mention",
-      "seconds": 21.283333333333335
+      "seconds": 8.3
     },
     {
       "name": "phone-forward",
-      "seconds": 23.533333333333335
+      "seconds": 10.916666666666666
     },
     {
       "name": "phone-open",
-      "seconds": 24.933333333333334
+      "seconds": 12.3
     },
     {
       "name": "phone-card",
-      "seconds": 27.116666666666667
+      "seconds": 14.483333333333333
     },
     {
       "name": "steve-choice",
-      "seconds": 29.283333333333335,
+      "seconds": 16.683333333333334,
       "rect": {
         "x": 474,
         "y": 661,
@@ -120,39 +72,40 @@
     },
     {
       "name": "phone-tapped",
-      "seconds": 29.4
+      "seconds": 16.783333333333335
     },
     {
       "name": "phone-tuck",
-      "seconds": 30.533333333333335
+      "seconds": 18.116666666666667
     },
     {
       "name": "subtask",
-      "seconds": 30.85
+      "seconds": 18.433333333333334
     },
     {
       "name": "verified",
-      "seconds": 37.483333333333334
+      "seconds": 25.133333333333333
     },
     {
       "name": "outro",
-      "seconds": 39.03333333333333
+      "seconds": 28.016666666666666
     },
     {
       "name": "settled",
-      "seconds": 41.4
+      "seconds": 32.2
     }
   ],
   "edits": {
     "speedUps": [],
     "freezesCut": {
-      "count": 5,
-      "frames": 74
+      "count": 3,
+      "frames": 42
     },
     "freezesHeld": [],
     "phoneHolds": [],
     "loopSeconds": 0.6,
     "staging": [
+      "The opening: Kirill's question and the agent's investigation and first card ran through the real app and daemon just before the take began, so it opens on them.",
       "Steve's tap: his phone's UI-test driver taps the card's choice on the native app, which sends its message as Steve.",
       "Fix checkout N+1's worktree: the desktop asks Happy Core to watch a new worktree's Git state while it is still initializing, and the daemon refuses that request. Once the worktree is ready, the director sends the same watch request the desktop's renewal sends, through Kirill's own client. The subtask's edits are real Edit calls, and every count on its row is the daemon's own Git scan.",
       "The benchmark and test scripts are fixtures in the storefront repository: their numbers are written for the story and change with the shape of the code, not measured live.",
@@ -168,7 +121,7 @@
         "width": 2912,
         "height": 1800
       },
-      "bytes": 8177990
+      "bytes": 7097156
     },
     {
       "file": "desktop.mp4",
@@ -178,7 +131,7 @@
         "width": 2912,
         "height": 1800
       },
-      "bytes": 8421137
+      "bytes": 7166526
     },
     {
       "file": "desktop-30.webm",
@@ -188,7 +141,7 @@
         "width": 2330,
         "height": 1440
       },
-      "bytes": 5512973
+      "bytes": 4782189
     },
     {
       "file": "desktop-30.mp4",
@@ -198,11 +151,11 @@
         "width": 2330,
         "height": 1440
       },
-      "bytes": 6622698
+      "bytes": 5668287
     },
     {
       "file": "desktop-poster.webp",
-      "bytes": 133528
+      "bytes": 136388
     },
     {
       "file": "phone.webm",
@@ -212,7 +165,7 @@
         "width": 1206,
         "height": 2622
       },
-      "bytes": 7177985
+      "bytes": 6068654
     },
     {
       "file": "phone.mp4",
@@ -222,7 +175,7 @@
         "width": 1206,
         "height": 2622
       },
-      "bytes": 9679173
+      "bytes": 8339430
     },
     {
       "file": "phone-30.webm",
@@ -232,7 +185,7 @@
         "width": 964,
         "height": 2098
       },
-      "bytes": 4845064
+      "bytes": 4119612
     },
     {
       "file": "phone-30.mp4",
@@ -242,11 +195,11 @@
         "width": 964,
         "height": 2098
       },
-      "bytes": 7787577
+      "bytes": 6892022
     },
     {
       "file": "phone-poster.webp",
-      "bytes": 109002
+      "bytes": 118170
     }
   ]
 }

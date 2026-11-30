@@ -18,7 +18,7 @@ export interface PageMetadata {
  * Every page without its own card shares it, the original CLI docs included.
  */
 export const defaultSocialImage = {
-  path: '/og/happy-home-v31.png', width: 1200, height: 630,
+  path: '/og/happy-home-v32.png', width: 1200, height: 630,
   alt: 'Happy, All-in-one workspace for you, your agents, and your team, Free and open source, 24k GitHub stars, and macOS, Windows, Linux, iOS and Android, beside Happy Desktop’s window, its sidebar of bots and tasks and a task’s chat where the agent’s fix is verified, and the Happy phone app, where Steve has just tapped Fix the N+1 query under a chart of checkout latency by release, on the homepage’s lavender gradient.',
 } as const
 
@@ -33,7 +33,7 @@ export const homepageSocialVideo = { path: '/video/happy-home-og.mp4', width: 12
  * X, Slack and iMessage cache a preview by its image URL. Bump this after redrawing the
  * cards, so links shared before show the new ones.
  */
-export const SOCIAL_IMAGE_VERSION = 16
+export const SOCIAL_IMAGE_VERSION = 17
 
 /** The absolute og:image and twitter:image URL of a card, with its cache-busting version. */
 export function socialImageUrl(image: Readonly<{ path: string }>) {

@@ -35,7 +35,7 @@ export type DemoTake = {
   label: string
 }
 
-const TAKE = '/video/happy-one/genui-take3'
+const TAKE = '/video/happy-one/genui-take4'
 // Wider screens get 60fps: AV1, or H.264 for browsers without it (Macs before M3). The H.264 is
 // level 5.1 with 5 reference frames, which hardware decoders take at 60fps. Phones get the 30fps
 // cut, already sharper than their window.
@@ -48,8 +48,9 @@ const stills = (name: string, wide: number, narrow: number): DemoStills[] => [
 ]
 
 /**
- * Gen UI take 3, "Checkout got slow": Kirill's desktop and Steve's phone, frame for frame on one
- * 60fps clock. Its last 0.6s dissolves into frame 0, so the loop has no seam.
+ * Gen UI take 4, "Checkout got slow": Kirill's desktop and Steve's phone, frame for frame on one
+ * 60fps clock (33.42s, 2,005 frames). Opens straight on the live checkout latency card; its last
+ * 0.6s dissolves into frame 0, so the loop has no seam.
  */
 export const DEMO_TAKE: DemoTake = {
   desktop: {
@@ -73,14 +74,12 @@ export const DEMO_TAKE: DemoTake = {
     ],
   },
   phoneFocus: [
-    // Steve's part, phone-forward to the second phone-tuck: he opens the task, reads the card,
-    // taps Fix the N+1 query, and is back on his sidebar.
-    [1412 / 60, 1832 / 60],
-    // The fixed card on both screens, from verified. The phone's 850ms tuck ends at 42.02s, in
-    // the loop's dissolve, so the movie wraps to frame 0 with the phone beside the window.
-    [2249 / 60, 2470 / 60],
+    // Steve's part, phone-forward to phone-tuck: he opens the task, reads the card, taps Fix the
+    // N+1 query, and is back on his sidebar (10.92s–18.12s).
+    [655 / 60, 1087 / 60],
+    // The fixed card on both screens, from verified (25.13s). The phone's 850ms tuck ends at
+    // 33.35s, in the 0.6s loop dissolve, so the movie wraps to frame 0 with the phone beside the window.
+    [1508 / 60, 1950 / 60],
   ],
-  // The composed movie also brings the phone forward as the task arrives (9.37–12.58s); here it
-  // stays beside the window then.
-  label: 'Kirill picks Opus 5.5 from the open model menu and asks why checkout got slow after Friday’s release. The task appears in Steve’s sidebar on his phone. Opus answers with a native card: checkout p95 latency at 1.43 seconds, 1.7 times what it was, and 47 database queries per request where there were 3, from an N+1 query in loadLineItems(), with a chart of each release’s latency and buttons to fix it, revert the release, or show the diff. Steve opens the task on his phone and taps Fix the N+1 query. Opus hands the fix to a subtask, and a card on both screens shows checkout p95 fixed, back to 830ms and 3 queries a request, with the tests and the benchmark passing.',
+  label: 'Happy opens on Kirill’s Checkout latency task with an agent’s native card: checkout p95 latency at 1.43 seconds, 1.7 times what it was, and 47 database queries per request where there were 3, with a chart of each release’s latency and buttons to fix it, revert the release, or show the diff. Kirill brings Steve in with one message. Steve opens the task on his phone and taps Fix the N+1 query. The agent hands the fix to a subtask, and a card on both screens shows checkout p95 fixed, back to 830ms and 3 queries a request, with the tests and the benchmark passing.',
 }

@@ -14,7 +14,7 @@ export type Headline = {
   kicker?: string
 }
 
-/** Kirill's line under the name: the solo sentence first, the team as its optional aside. */
+/** Kirill's line under the name: full-color square brackets around the team clause; plainLine strips them for metadata. */
 export const HOME_HEADLINE: Headline = { lines: ['Happy'], sub: 'All-in-one workspace for you, your agents[, and your team].', name: true }
 
 /** A line as plain text, without its accent marks or brackets: for titles, descriptions, and labels. */

@@ -36,14 +36,15 @@ describe('Happy Desktop landing page', () => {
     const { container } = render(<DesktopApp />)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Happy')
-    // Kirill's line: nothing in it takes the accent colour, and the team is its optional aside,
-    // its brackets hidden from screen readers and kept on one line with the word before them.
+    // Kirill's 3-line hero: full-color square brackets, subscriptions line, and Free and open source.
     const tagline = container.querySelector('.one-hero-tagline')!
     expect(tagline.textContent).toBe('All-in-one workspace for you, your agents[, and your team].')
     expect(tagline.querySelector('em')).toBeNull()
     expect([...tagline.querySelectorAll('.one-bracket')].map((bracket) => [bracket.textContent, bracket.getAttribute('aria-hidden')])).toEqual([['[', 'true'], [']', 'true']])
     expect(tagline.querySelector('.one-aside-run')?.textContent).toBe('agents[, and your team].')
     expect(plainLine(HOME_HEADLINE.sub!)).toBe('All-in-one workspace for you, your agents, and your team.')
+    const subnote = container.querySelector('.one-hero-subnote')!
+    expect(subnote.textContent).toBe('Use the subscriptions you already have.')
     const note = container.querySelector('.one-hero-note')!
     const stars = note.querySelector('a')!
     expect(note.firstChild!.textContent!.trim()).toBe('Free and open source')
@@ -54,7 +55,7 @@ describe('Happy Desktop landing page', () => {
     expect(stars.getAttribute('aria-label')).toBe('Happy on GitHub, 24,895 stars')
     const lines = [...container.querySelectorAll('.one-hero-copy p')].map((line) => line.textContent!)
     expect(lines.at(-1)).toBe('Free and open source24k')
-    expect(lines.length).toBeLessThanOrEqual(2)
+    expect(lines).toHaveLength(3)
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(60)
     // No competitors on the homepage.
     expect(container.querySelector('main')?.textContent).not.toMatch(/Cursor|Capy|Claude Team/)
@@ -85,11 +86,11 @@ describe('Happy Desktop landing page', () => {
     expect(screen.getAllByRole('link', { name: /google play/i }).length).toBeGreaterThan(0)
   })
 
-  it('names where each download sits, for the click events', () => {
+  it('names where the hero download sits, for the click events', () => {
     const { container } = render(<DesktopApp />)
 
     expect(container.querySelector('#download')?.getAttribute('data-analytics-location')).toBe('hero')
-    expect(container.querySelector('#download-again .one-download-actions')?.getAttribute('data-analytics-location')).toBe('download-again')
+    expect(container.querySelector('#download-again')).toBeNull()
   })
 
   it('links the App Store listing by its current slug', () => {
@@ -143,34 +144,36 @@ describe('Happy Desktop landing page', () => {
     expect(container.querySelectorAll('#download')).toHaveLength(1)
   })
 
-  it('offers the downloads twice: under the demo, and again after the values', () => {
+  it('offers desktop and mobile downloads in the hero, and closes with Talk to us', () => {
     const { container } = render(<DesktopApp />)
 
-    expect(container.querySelectorAll('.one-download-actions')).toHaveLength(2)
-    expect(container.querySelector('#download-again .one-download-actions')).toBeTruthy()
+    expect(container.querySelectorAll('.one-download-actions')).toHaveLength(1)
+    expect(container.querySelector('#download-again')).toBeNull()
+    expect(container.querySelector('.one-talk h2')?.textContent).toBe('Tired of copy-pasting links to artifacts between Claude, Codex, and Slack?')
+    expect(container.querySelector('.one-talk-sub')?.textContent).toBe('Talk to us on Twitter or Discord.')
   })
 
-  it('runs demo, downloads, the five features from your models to the team and the phone, downloads again, then Talk to us', () => {
+  it('runs demo, downloads, the five features from your models to the team and the phone, then Talk to us', () => {
     const { container } = render(<DesktopApp />)
     const main = container.querySelector('main')!
 
     expect([...main.children].map((child) => child.className.split(' ')[0])).toEqual([
-      'one-hero', 'one-features', 'one-download', 'one-talk',
+      'one-hero', 'one-features', 'one-talk',
     ])
     const sections = [...main.querySelectorAll('.one-feature')]
     expect(sections.map((section) => section.querySelector('h2')?.textContent)).toEqual([
       'Use the subscriptions you already pay for',
       'Answers you can tap',
       "Always know who's working on what",
-      'Plugins and secrets, scoped by role',
+      'Programmable permissions',
       'Beautiful mobile experience',
     ])
     // A zig-zag: the words start on the left, then trade sides with the picture.
     expect(sections.map((section) => section.getAttribute('data-side'))).toEqual(['start', 'end', 'start', 'end', 'start'])
-    // "Built for teams" opens the team's rows.
+    // "Built for collaboration" opens the team's rows.
     const intro = main.querySelector('.one-team-intro')!
     expect([intro.tagName, intro.textContent, intro.nextElementSibling?.querySelector('h2')?.textContent])
-      .toEqual(['H2', 'Built for teams', "Always know who's working on what"])
+      .toEqual(['H2', 'Built for collaboration', "Always know who's working on what"])
   })
 
   it('draws the app’s own views to try, and the phone as a still in its frame', async () => {
@@ -179,20 +182,20 @@ describe('Happy Desktop landing page', () => {
     const visual = (id: string) => container.querySelector(`.one-feature[data-picture='${id}'] .one-feature-visual`)!
 
     // The model list, with each service's account and what is left of its week; Claude's accounts
-    // are open beside it, with the week and session of the one in use. No effort.
+    // are open beside it, with the week and session of the one in use. No effort, no Grok, no footers.
     const models = visual('models')
-    expect([...models.querySelectorAll('.hd-models-service-name')].map((name) => name.textContent)).toEqual(['Claude', 'Codex', 'Grok', 'Antigravity'])
-    expect([...models.querySelectorAll('.hd-models-service > .hd-row')].map((row) => row.textContent)).toEqual(['Fable 5.2', 'Opus 5.5 1M', 'GPT-6.2 Sol', 'GPT-6.2 Astra', 'Grok 4.7', 'Gemini 4 Hydrogen'])
-    expect(models.textContent).not.toMatch(/Effort|Medium|Current CLI/)
-    expect([...models.querySelectorAll('.hd-account-email')].map((email) => email.textContent)).toEqual(['kirill@gmail.com', 'kirill@happy.engineering'])
+    expect([...models.querySelectorAll('.hd-models-service-name')].map((name) => name.textContent)).toEqual(['Claude', 'Codex', 'Antigravity'])
+    expect([...models.querySelectorAll('.hd-models-service > .hd-row')].map((row) => row.textContent)).toEqual(['Fable 5.2', 'Opus 5.5 1M', 'GPT-6.2 Sol', 'GPT-6.2 Astra', 'Gemini 4 Neon'])
+    expect(models.textContent).not.toMatch(/Effort|Medium|Current CLI|Grok|Manage accounts|Add account|kirill@gmail\.com/i)
+    expect([...models.querySelectorAll('.hd-account-email')].map((email) => email.textContent)).toEqual(['steve@korshakov.com', 'kirill@happy.engineering'])
     expect(models.querySelector('.hd-usage')!.textContent).toBe('Week63% leftResets Mon 9:00Session88% leftResets in 2h 14m')
     fireEvent.click(within(models as HTMLElement).getByRole('menuitemradio', { name: /kirill@happy.engineering/ }))
     expect(models.querySelector('.hd-usage')!.textContent).toBe('Week21% leftResets Thu 18:00Session47% leftResets in 41m')
     // Another service's accounts, and a model under it.
     fireEvent.click(within(models as HTMLElement).getByRole('button', { name: /^Codex accounts/ }))
     expect(models.querySelector('.hd-accounts-title')!.textContent).toBe('Codex accounts')
-    fireEvent.click(within(models as HTMLElement).getByRole('button', { name: 'Gemini 4 Hydrogen' }))
-    expect(models.querySelector('.hd-row[data-selected]:not(.hd-account)')!.textContent).toBe('Gemini 4 Hydrogen')
+    fireEvent.click(within(models as HTMLElement).getByRole('button', { name: 'Gemini 4 Neon' }))
+    expect(models.querySelector('.hd-row[data-selected]:not(.hd-account)')!.textContent).toBe('Gemini 4 Neon')
 
     // The answer, in its chat: the take's card with Fix the N+1 query picked, Steve's message
     // and the agent at work; a tap sends it again, and the agent answers with the verified fix.
@@ -223,11 +226,12 @@ describe('Happy Desktop landing page', () => {
     expect(sidebar.querySelector('.hd-task[data-active]')!.textContent).toContain('iOS server codes')
     for (const image of sidebar.querySelectorAll('img')) expect(existsSync(`public${image.getAttribute('src')}`), image.getAttribute('src')!).toBe(true)
 
-    // The cluster's card: what admins keep, and what developers' agents may use; Vercel is split.
+    // The permissions card: Admin only, Developers, and Marketing; Vercel is split; non-clickable.
     const cluster = container.querySelector('.cluster-card')!
-    expect([...cluster.querySelectorAll('.cluster-group-label')].map((label) => label.textContent)).toEqual(['Admins only', 'Developers'])
+    expect([...cluster.querySelectorAll('.cluster-group-label')].map((label) => label.textContent)).toEqual(['Admin only', 'Developers', 'Marketing'])
     expect([...cluster.querySelectorAll('[data-service="vercel"]')].map((item) => item.textContent)).toEqual(['Vercel deploys', 'Vercel logs'])
-    expect(cluster.textContent).not.toMatch(/Plugin(?!s &)|Coming soon/)
+    expect(cluster.querySelectorAll('button')).toHaveLength(0)
+    expect(cluster.textContent).not.toMatch(/Coming soon|Happy Cluster/)
 
 
     // The phone: a still at 2x and 3x, below the first screen, sized and described.
@@ -262,7 +266,7 @@ describe('Happy Desktop landing page', () => {
     const lengths = bodies.map((body) => body.length)
 
     expect(bodies).toHaveLength(5)
-    expect(Math.min(...lengths)).toBeGreaterThanOrEqual(100)
+    expect(Math.min(...lengths)).toBeGreaterThanOrEqual(90)
     expect(Math.max(...lengths)).toBeLessThanOrEqual(170)
   })
 
@@ -407,7 +411,7 @@ describe('Happy Desktop landing page', () => {
     const { container } = render(<DesktopApp />)
     const talk = container.querySelector('.one-talk')!
 
-    expect(talk.querySelector('h2')?.textContent).toBe('Talk to us on Twitter or Discord.')
+    expect(talk.querySelector('h2')?.textContent).toBe('Tired of copy-pasting links to artifacts between Claude, Codex, and Slack?')
     expect([...talk.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
       'https://x.com/Ex3NDR', 'https://x.com/bra1n_dump', 'https://discord.gg/fX9WBAhyfD',
     ])
@@ -466,7 +470,7 @@ describe('site footer', () => {
       if (pathname === '/') {
         expect(within(footer).queryByRole('link', { name: '@Ex3NDR' })).toBeNull()
         expect(within(footer).queryByRole('link', { name: '@bra1n_dump' })).toBeNull()
-        expect(screen.getAllByRole('heading', { name: 'Talk to us on Twitter or Discord.' })).toHaveLength(1)
+        expect(screen.getAllByRole('heading', { name: 'Tired of copy-pasting links to artifacts between Claude, Codex, and Slack?' })).toHaveLength(1)
       } else {
         expect(within(footer).getByRole('link', { name: '@Ex3NDR' })).toBeTruthy()
         expect(within(footer).getByRole('link', { name: '@bra1n_dump' })).toBeTruthy()

@@ -404,7 +404,7 @@ const homepage = withAppMarkup(baseHtml, prerendered('/'))
 if (textOfHtml(homepage.match(/<h1[\s>][\s\S]*?<\/h1>/)?.[0] ?? '').trim() !== 'Happy') {
   throw new Error('dist/index.html should render the homepage heading "Happy"')
 }
-// The line under it: the team clause its optional aside, the brackets hidden from screen readers.
+// The line under it: square brackets around the team clause, hidden from screen readers.
 const tagline = homepage.match(/<p class="one-hero-tagline">[\s\S]*?<\/p>/)?.[0] ?? ''
 if (textOfHtml(tagline) !== 'All-in-one workspace for you, your agents[, and your team].'
   || textOfHtml(tagline.replace(/<span class="one-bracket" aria-hidden="true">[[\]]<\/span>/g, '')) !== 'All-in-one workspace for you, your agents, and your team.') {
