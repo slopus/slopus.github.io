@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: October 11, 2026
+Last updated: December 4, 2026
 
 ## About Happy
 
@@ -8,12 +8,22 @@ Happy is a free, open-source mobile and web client for Claude Code and Codex, re
 
 ## Data Collection
 
-Happy collects limited, pseudonymous product analytics through PostHog. We use them to understand whether core actions succeed and to find bugs earlier. Analytics never include your message content, code, or other encrypted session content.
+Happy sends product analytics to PostHog so we can see which features people use, where onboarding loses people, and where the app breaks. This applies to the desktop, iOS, and Android apps.
 
-- We record simple product actions and outcomes, such as connecting, sending a message, starting or ending a voice session, and app updates.
-- Events may include basic technical context such as app, operating-system, and device details so we can diagnose reliability issues.
-- Analytics use a pseudonymous app identifier, not your code or conversation content.
-- You can turn off analytics in the app settings.
+- **What we record:** actions such as onboarding steps, sign-ins, messages sent (not their content), tasks created, and screens opened, plus app, operating-system, and device type.
+- **IDs:** each install has a random ID. Events also carry an ID for the account you're using:
+  - Happy Cloud: a hash of your server's ID and your user ID. Happy can match this to your Happy Cloud account. It links your activity in that account across desktop and phone. Events also carry a separate hash of the server's ID, which lets us group events by server and count people per server, and your role on that server (owner or member).
+  - Happy relay account: an ID derived from your account's secret key. Happy can't match it to your account.
+  - Your own computer: a hash of its agent's ID, and a separate hash that lets us group events by computer.
+  - Self-hosted team servers: no account or server ID is sent.
+
+  Until you save your profile on a Happy Cloud server, events use the install ID instead of the account hash, but the server hash is still sent. Happy Cloud events that belong to no server yet, such as signing in, carry the install ID and no server hash. On a computer whose Happy Agent is too old to report an ID, events use the install ID and no hash.
+
+  Because the install ID stays the same, PostHog can see which accounts are used on the same device.
+- **Never sent:** message content, prompts, code, file names or paths, names, emails, and project, bot, or account names.
+- **Location:** we don't use your IP address for location. PostHog receives the IP address of each request.
+- **Turning it off:** switch it off in Settings at any time. That stops sending at once and deletes the install ID.
+- **Happy Agent**, the program that runs agents on your computer, sends no analytics.
 
 This website, happy.engineering, records page views and clicks through PostHog, the same project as the app. It sets no cookies and stores nothing in your browser, so each visit is counted on its own; PostHog handles IP addresses according to our project settings.
 
