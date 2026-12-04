@@ -265,7 +265,7 @@ Self-hosting moves sync and storage onto your machine. These still talk to other
 
 - **Model providers.** Claude Code, Codex, and the other agents on your computer call their providers' APIs directly: Anthropic, OpenAI, xAI. That traffic never passes through the Happy server.
 - **Push notifications.** The server sends them through Expo's push service, which hands them to Apple or Google. A notification carries its kind, such as "It's ready!", and the session's title as plain text. The Happy CLI can also send one to Expo directly when it cannot attribute it to a session.
-- **Analytics.** The apps send product analytics to PostHog whichever server they use. With a self-hosted server they send no account or server ID, only a random install ID. Turn it off in **Settings → Account → Privacy → Analytics**. Happy Desktop sends its own, with a **Share product analytics** switch in its settings. The server itself sends none.
+- **Analytics.** The apps send product analytics to PostHog whichever server they use. With a self-hosted server they send no account or server ID, only a random install ID. Happy Agent itself sends none. Turn it off in **Settings → Account → Privacy → Analytics**. Happy Desktop sends its own, with a **Share product analytics** switch in its settings. The server itself sends none.
 - **Optional integrations**, only if you configure them: GitHub sign-in, ElevenLabs for voice, and RevenueCat for voice subscriptions.
 - **Happy Desktop's Tailcat link.** Desktop reaches a remote Happy Agent through Tailcat, which may route through Tailscale's free DERP relays. They carry WireGuard ciphertext only. That link does not involve this server.
 
