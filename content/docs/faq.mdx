@@ -43,7 +43,7 @@ We built Happy Coder after suffering through overly complicated platforms that p
 
 Three reasons:
 
-**Privacy**: Your code is your business. With end-to-end encryption and open source code, you can verify that we can't see your work. Limited, pseudonymous product analytics help us measure core action success and find bugs earlier; they never include code or conversation content.
+**Privacy**: Your code is your business. With end-to-end encryption and open source code, you can verify that we can't see your work. Product analytics show us which features people use and where the app breaks; they never include code or conversation content. You can turn them off in Settings.
 
 **Control**: You own your tools. Run your own relay server. Modify the code. Add features. Remove features. It's yours to shape as you need.
 
@@ -264,15 +264,15 @@ Yes, Happy Coder is designed for enterprise use:
 - Self-host the relay server on your infrastructure
 - No data ever touches our servers if self-hosted
 - Open source code you can audit
-- Limited, pseudonymous product analytics that help us measure core action success and find bugs earlier
+- Product analytics that show us which features people use and where the app breaks, never your code or conversations
 
 ### What data does Happy Coder collect?
 
-Happy collects limited, pseudonymous product analytics to measure core action success and identify bugs earlier. We do not collect message content, code, or other encrypted session content.
+Happy sends product analytics to PostHog: actions such as sign-ins, messages sent (not their content), and screens opened, plus app, OS, and device type. We never collect message content, prompts, code, file names, or names.
 
-- Analytics record simple actions and outcomes, such as connecting, sending a message, and app updates.
-- Events may include basic app, operating-system, and device context to diagnose reliability issues.
-- You can turn off analytics in the app settings.
+- Each install has a random ID, and events carry an ID for the account in use. On Happy Cloud, Happy can match it to your account. On self-hosted team servers, no account or server ID is sent.
+- You can turn off analytics in Settings. That stops sending and deletes the install ID.
+- See the [Privacy Policy](/privacy/) for the full list.
 
 The relay server stores encrypted blobs for sync, which we cannot read.
 

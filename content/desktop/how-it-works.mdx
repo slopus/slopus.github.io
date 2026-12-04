@@ -33,7 +33,7 @@ A message from any client enters the same session, queue, and permission boundar
 
 - Model requests, to the provider you chose, with your credentials.
 - Session sync to your phone, through Happy's relay as ciphertext, or over a direct connection to the phone. Your devices hold the keys.
-- Product analytics from the app to PostHog, tied to a random install ID: which features you use, the model, the OS, and the app version. PostHog also sees the IP address of each request. Never your messages, code, or files. Turn it off in Settings → General → Privacy.
+- Product analytics from the app to PostHog: actions such as sign-ins and messages sent (not their content), plus the app, OS, and device type. Each install has a random ID, and events carry an ID for the account in use: on Happy Cloud, a hash Happy can match to your account; on your own computer, a hash of its agent's ID. PostHog also receives the IP address of each request, which we don't use for location. Never your messages, prompts, code, file names, or names. Turn it off in Settings → General → Privacy; that stops sending and deletes the install ID.
 - No hosted account for the app, and no copy of your project.
 
 ## Not yet
