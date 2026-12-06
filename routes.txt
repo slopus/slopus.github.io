@@ -127,6 +127,7 @@
 /recipes/upgrade/
 /recipes/wsl/
 /releases/
+/releases/preview/
 /remote-server-alternatives/
 /secrets/
 /stem-cell/

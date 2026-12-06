@@ -122,6 +122,13 @@ export const releasesMetadata: PageMetadata = {
   canonicalPath: '/releases/',
 }
 
+/** /releases/ opened on Preview, the link to share with early testers. Keep the static Pages route in scripts/generate-static-routes.mjs in sync. */
+export const releasesPreviewMetadata: PageMetadata = {
+  title: 'Download the Happy Preview',
+  description: 'Help us test Happy: the Preview for macOS, Windows, and Linux installs as Happy Nightly, beside Happy.',
+  canonicalPath: '/releases/preview/',
+}
+
 /**
  * The Vision essay, a docs page that keeps its own title. Titled after
  * content/thesis.md's frontmatter and described by its bullets. Keep the

@@ -3,6 +3,7 @@ import { GithubMark, SiteFooter, SiteHeader } from './SiteChrome'
 import { HAPPY_DESKTOP } from './products'
 import { DownloadOptions, MobileDownloads, useDesktopDownloadSelection, type DownloadBuild } from './DownloadOptions'
 import { GrainGradient, SITE_SURFACE } from './GrainGradient'
+import { applyPageMetadata, releasesMetadata, releasesPreviewMetadata } from './siteMetadata'
 import { GITHUB_RELEASES, releaseNotesUrl, type DesktopDownloads, type MacArchitecture, type ReleaseChannel } from './desktopDownloads'
 import './happy-one.css'
 import './releases.css'
@@ -45,9 +46,18 @@ function ReleasePanel({ channel, active, macArchitecture, onMacArchitectureChang
   )
 }
 
+const CHANNEL_METADATA = { stable: releasesMetadata, preview: releasesPreviewMetadata }
+
 /** Both channels reserve their height so switching never moves the shared phone apps. */
-export default function ReleasesPage() {
-  const [selectedChannel, setSelectedChannel] = useState<ReleaseChannel>('stable')
+export default function ReleasesPage({ initialChannel }: { initialChannel: ReleaseChannel }) {
+  const [selectedChannel, setSelectedChannel] = useState(initialChannel)
+  // The address bar follows the channel, so a Preview link can be copied and shared.
+  function selectChannel(channel: ReleaseChannel) {
+    setSelectedChannel(channel)
+    const metadata = CHANNEL_METADATA[channel]
+    window.history.replaceState({}, '', `${metadata.canonicalPath}${window.location.search}`)
+    applyPageMetadata(metadata)
+  }
   // Both channels' Mac downloads follow one architecture choice.
   const [macArchitecture, setMacArchitecture] = useState<MacArchitecture>('arm64')
   return (
@@ -61,7 +71,7 @@ export default function ReleasesPage() {
             <label key={channel.value}>
               <input type="radio" name="release-channel" value={channel.value}
                 checked={selectedChannel === channel.value} aria-controls={`releases-panel-${channel.value}`}
-                onChange={() => setSelectedChannel(channel.value)} />
+                onChange={() => selectChannel(channel.value)} />
               <span id={`releases-${channel.value}`}>{channel.label}</span>
             </label>
           ))}

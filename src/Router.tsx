@@ -17,6 +17,7 @@ import {
   pluginsMetadata,
   pluginTermsMetadata,
   releasesMetadata,
+  releasesPreviewMetadata,
   thesisMetadata,
   type PageMetadata,
 } from './siteMetadata'
@@ -133,6 +134,10 @@ export function metadataForPath(pathname: string): PageMetadata {
 
   if (normalizedPath === '/releases') {
     return releasesMetadata
+  }
+
+  if (normalizedPath === '/releases/preview') {
+    return releasesPreviewMetadata
   }
 
   // The Vision essay is a docs page (src/documents.ts) that keeps its own title.
@@ -356,8 +361,10 @@ export function Router({ pathname }: { pathname?: string }) {
     return <ModelBenchmarksPage />
   }
 
-  if (normalizedPath === '/releases') {
-    return <ReleasesPage />
+  // Each channel has its own URL, so a Preview link can be shared; the toggle swaps them in place.
+  if (normalizedPath === '/releases' || normalizedPath === '/releases/preview') {
+    const channel = normalizedPath === '/releases' ? 'stable' : 'preview'
+    return <ReleasesPage key={channel} initialChannel={channel} />
   }
 
   if (normalizedPath === '/plugins') {

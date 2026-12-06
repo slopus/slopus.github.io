@@ -465,6 +465,8 @@ await writeRoute(
 
 // Stable and Preview downloads; its markup is the Stable channel, and GitHub fills in the versions.
 await writeRoute('releases', withAppMarkup(htmlForPage(metadataForPath('/releases/')), prerendered('/releases/')))
+// The same page opened on Preview, the link shared with early testers; kept out of the sitemap as a copy of /releases/.
+await writeRoute('releases/preview', withAppMarkup(htmlForPage(metadataForPath('/releases/preview/')), prerendered('/releases/preview/')))
 
 sitemapPages.push(
   { route: '/releases/', sources: ['src/ReleasesPage.tsx', 'src/DownloadOptions.tsx'] },
