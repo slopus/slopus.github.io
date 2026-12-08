@@ -1,0 +1,68 @@
+# Git Repositories
+
+A Happy Cloud team keeps a list of git repositories. An agent checks one out on the computer it works on, onto a branch of its own, and every fetch and push goes through Happy Cloud, which adds the credential on the way out. No computer ever holds a git credential.
+
+```chief-of-staff add repositories
+Add the GitHub repository acme/api to the team
+Which repositories does the team have, and how does each authenticate?
+```
+
+## Add a repository
+
+Holders of `repositories.manage`, owners by default, add, change and remove the team's repositories. Every member lists them.
+
+- **From GitHub.** Connect the GitHub plugin once ([Plugins](/cloud/plugins/)), then ask an agent to add a repository: its `add_repository` tool adds it with GitHub's description, visibility, default branch and avatar, and a credential for that one repository.
+- **By URL.** HTTPS or SSH, on a public host named by DNS, without a username, password, query or fragment in it. The URL never changes once added. A repository may pin one of the team's git credentials (below).
+
+Before adding, a check reads the repository from Happy Cloud, never from a computer: one request for its refs, with the credential it would use. It times out after 15 seconds, reaches public addresses only, and reports the default branch and branches, or `no_credential`, `auth_failed`, `not_found`, `not_git`, `too_large` or `unreachable`. SSH repositories aren't checked yet.
+
+## How git authenticates
+
+A repository authenticates in one of these ways, all applied by Happy Cloud's git relay:
+
+| Way | How | Applies to |
+| --- | --- | --- |
+| **The GitHub plugin**, with Happy's GitHub App | The relay mints GitHub installation tokens itself, with the App's key. Only the installation's and the repository's IDs are stored. | That one repository |
+| **The GitHub plugin**, with a personal access token | A copy of the token, kept for the repository | That one repository |
+| **A pinned git credential** | A team secret of type `git_credential`: a token, a username and password, or an SSH key, scoped to one git server | Its server, for any member's agent |
+| **None** | HTTPS without a credential, for public repositories | SSH is refused |
+
+**Happy's GitHub App or a personal access token.** The App needs nothing stored but its installation; GitHub decides which repositories it reaches, and removing or suspending it on GitHub stops git to them. A token is simpler to set up and works where the App can't be installed. A fine-grained token needs Contents read and write for git, and Members read to show organization roles; a classic one needs `repo` and `read:org`. Disconnecting a token forgets it on Happy Cloud only, since GitHub can't revoke a personal access token through its API: delete it on GitHub too.
+
+Removing the plugin, or disconnecting its account, deletes the credentials it made. The repositories stay, and git to them is refused until one is set up again. It never falls back to going without a credential.
+
+## How a checkout works
+
+An agent checks out a repository with `checkout_repository`, or starts a subtask in up to 8 repositories at once. The member it acts for needs `content.write`.
+
+- **Folder.** `/workspace/<name>` in the agent's own folder on its computer. Another repository gets another folder.
+- **Branch.** `happy/<first 8 characters of the agent's ID>` unless it names one. An existing remote branch is checked out; otherwise the branch is created from `base`, the repository's default branch unless named. A checkout stays on its branch.
+- **Limits.** A checkout gets 10 minutes and 4 GiB of network.
+- **On the computer.** A checkout belongs to the computer it was made on. When the agent leaves that computer, its checkouts there are dropped. One asked for before the agent had a computer waits, and is made on the first one it joins.
+- **Rules from the repository.** Once a checkout is ready, the repository's root `AGENTS.md` (up to 32 KiB) and `AGENTS_SECURITY.md` (up to 16 KiB), from the commit it started from, go into the agent's instructions. They are read once: what the agent writes or pulls later doesn't change them.
+- **Changes.** The team sees each checkout's branch and its changes against the commit it started from.
+
+A subtask can be **scoped** to one checkout: its commands and files reach only that folder, git reaches only that repository, it stays on that computer, and its own subtasks are scoped the same way.
+
+Children don't share folders with their parents. A subtask sees its parent's work once it is pushed, as its `base` or as the branch it checks out.
+
+## Git with the network off
+
+Inside a checkout, `git fetch`, `pull` and `push` work in Auto, where commands have no network. The computer's proxy rewrites the team's repositories, as `happy:<name>` or by their own URLs, to the relay, and sends git's requests to Happy Cloud over the computer's own link. No credential helper, token or SSH key is on the computer.
+
+The relay checks every call:
+
+- It is for the agent whose sandbox made it, on the computer that agent is on now.
+- The repository is one of the team's, and a scoped agent reaches only its own.
+- The repository policies allow it: `read` for a fetch, `push` for each ref a push updates, `delete_ref` for a deleted branch ([Roles, permissions & policies](/cloud/permissions/#policies)). A refused ref shows in git as `[remote rejected]` with the policy's reason.
+- Only git's own requests pass. A push may be up to 2 GiB, and a read waits at most two minutes.
+
+For an SSH repository, Happy Cloud speaks SSH to the forge itself, with the credential's key, which never leaves Happy Cloud. The forge's host key must be one the credential pins: one without a pin for the host is refused before connecting, with the `ssh-keyscan` to run. Keys sign with Ed25519, ECDSA, or RSA with SHA-2.
+
+## What the agent can't change
+
+In Auto, inside a checkout, `.git/config`, `.git/hooks` and the root `AGENTS_SECURITY.md` are read-only, so an agent can't point the remote elsewhere, add a hook, or rewrite its own security rules. Git output that prints the relay's address has it redacted before it is stored.
+
+## Remove a repository
+
+Removing a repository deletes every agent's checkout record of it. A checkout's folder stays on the computer as plain files, and git there stops reaching the repository.

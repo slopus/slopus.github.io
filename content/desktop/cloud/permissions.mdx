@@ -1,0 +1,173 @@
+# Roles, Permissions & Policies
+
+On Happy Cloud a person is an owner or a member, and holds the permissions of every group they are in. Policies then narrow what anyone, owners included, may do to a computer, a repository, a vault, a plugin, a secret or the team's memory. An agent works with the permissions of the person it acts for, never more.
+
+```chief-of-staff set up groups and permissions
+Create a group called Infra that can manage computers and repositories
+Which permissions does the Members group have?
+```
+
+## Owners and members
+
+Everyone on a team is a member. Owners are members with the owner flag, and hold every permission there is, including those added later.
+
+- Whoever creates the team is its first owner.
+- Only an owner gives or takes the owner flag, and only an owner invites someone as an owner.
+- A team always keeps at least one owner: clearing the last owner's flag, removing them, or the last owner leaving is refused with "The server needs another owner first."
+- `policy.edit` belongs to owners alone. No group can be given it.
+
+## Every permission, and who holds it by default
+
+A new team's Members group holds the permissions marked yes. Owners hold all of them. An owner changes what Members holds, or gives any permission but `policy.edit` to a group.
+
+| Permission | What it allows | Members |
+| --- | --- | --- |
+| `content.write` | Create and change shared content: vault files, artifacts, tasks, bots, and messages to agents | yes |
+| `compute.use` | Run work on the team's computers; add a private computer of your own | yes |
+| `providers.own` | Keep your own model provider connections, used only for the runs you start | yes |
+| `secrets.own` | Keep your own secrets, which nobody else sees or uses | yes |
+| `usage.view_server` | See the team's usage, and each member's | yes |
+| `messaging.channels.create` | Create channels in Happy Messaging | yes |
+| `repositories.manage` | Add, change and remove the team's repositories | no |
+| `pools.manage` | Add shared computers, rename, upgrade and remove computers | no |
+| `providers.manage` | Change the team's model provider connections and defaults | no |
+| `secrets.manage` | Create, change and delete the team's secrets, and delete a member's own secret without seeing it | no |
+| `mcp.manage` | Install, set up and remove plugins; set their default tools; configure MCP servers | no |
+| `config.manage` | Change the team's name, picture and team-wide settings | no |
+| `bots.manage` | Rename bots and change their pictures and instructions | no |
+| `teams.manage` | Create, change and delete groups, and change who is in them | no |
+| `members.manage` | Invite people and remove them | no |
+| `audit.read` | Read the team's audit trail | no |
+| `handbook.edit` | Create handbook pages and edit their drafts | no |
+| `handbook.apply` | Apply and remove handbook pages, which changes what every agent follows | no |
+| `payments.manage` | See and manage the team's payment method, credits and spending cap | no |
+| `oidc_tokens.mint` | Let agents acting for you get short-lived identity tokens ([Secrets](/cloud/secrets/#oidc-tokens-instead-of-stored-keys)) | no |
+| `policy.edit` | Keep policies, and mark handbook pages as security pages | owners only |
+
+`GET /v0/permissions` lists what you hold, and every permission with its description.
+
+## Groups
+
+A group is a named set of people that holds permissions. Happy Cloud's API and the Chief of Staff's tools call it a team.
+
+- Two groups always exist and can't be deleted: **Owners**, everyone with the owner flag, and **Members**, everyone. Nobody edits who is in either.
+- A person's permissions are everything their groups hold, put together.
+- A group may contain other groups, Owners and Members included; its people are then everyone in it, directly or through a group inside it, and that changes live as the inner group changes. Nothing else passes through: a group inside another gets its people counted, not its settings. A group can't end up inside itself.
+- A team has at most 64 groups of its own, and a group holds at most 64 groups directly.
+- An ID is lowercase letters, digits, `-` and `_`, and never changes. Policies name groups by ID.
+
+**Nobody grants what they don't hold.** Changing a group's permissions, or who is in a group, needs `teams.manage` and every permission involved. Someone holding `teams.manage` and `pools.manage` can put a person in a group that holds `pools.manage`, but not in one that holds `secrets.manage`. Owners pass every check. This holds through nesting: putting a group inside another gives its people what the outer group holds, so the person doing it needs that too.
+
+## Invite and remove people
+
+An invitation takes the groups the new person will be in, or makes them an owner. It may name an email, a number of uses, and an expiry.
+
+| Change | Needs |
+| --- | --- |
+| Invite someone into groups | `members.manage`, and every permission those groups hold |
+| Invite someone as an owner | Being an owner |
+| Remove someone | `members.manage`, and every permission they hold, so only an owner removes an owner |
+| Make someone an owner, or stop | Being an owner, and never the last owner |
+| Leave | Anyone, except the last owner |
+
+Removing someone ends their sessions with the team, and closes their open streams and tunnels within ten seconds.
+
+## Who can read and change what
+
+The defaults on a new team, before any policy narrows them:
+
+| What | Who reads it | Who changes it |
+| --- | --- | --- |
+| Tasks | Every member | Any member starts and writes in one (`content.write`) |
+| A bot's conversation | Only the member it belongs to | That member |
+| Bots' names, pictures, instructions | Every member | `bots.manage`; new bots only through the Chief of Staff, for an owner |
+| The Chief of Staff | Every member has their own conversation | Its admin tools answer an owner, in that owner's own conversation, and nobody else |
+| Vaults | Every member | `content.write` |
+| Artifacts and the feed | Every member | `content.write`; an agent deletes another author's artifact only when a person asked for that in the same turn |
+| Handbook | Every member, drafts and history included | Drafts: `handbook.edit`. Applying: `handbook.apply`. Security pages: also `policy.edit` |
+| Your private handbook | You and your agents | You |
+| Memory | Every member, through the app and their agents | Agents, with evidence; people read |
+| Repositories | Every member lists them and checks them out (`content.write`) | `repositories.manage` |
+| Secrets | Every member sees and uses every team secret | `secrets.manage`; your own secrets, you |
+| Plugins | Every member | `mcp.manage` installs and sets them up; calls follow the plugin policies below |
+| Shared computers | Every member, and their agents run there (`compute.use`) | `pools.manage` |
+| A private computer | Its owner alone | Its owner |
+| Model providers | Every member's runs may use the team's connections | `providers.manage`; your own, you (`providers.own`) |
+| Team settings, name, picture | Every member | `config.manage` |
+| Audit trail | `audit.read` | Read-only |
+| Policies | Every member | Owners, in person |
+
+## Policies
+
+A policy says who may do what to one kind of object: computers, repositories, vaults, plugin installations, secrets, and memory. It applies to chosen objects of its kind, or to all of them, those added later included.
+
+- **Allow or deny.** Nothing is allowed unless an allow policy grants it, and a single deny refuses it. Every enabled policy for the object takes part, and the refusal lists every reason at once.
+- **Rules or code.** A rules policy is JSON naming groups, people and actions. A code policy is a short Python program that sees who asks and what for, and either finishes, which allows, or names what is wrong, which denies. Code is type-checked when it is saved, so a misspelled group or permission is refused then, not when it denies.
+- **After permissions, never instead.** A policy is checked once the person's own permissions pass. It can only turn an allow into a deny.
+- **Owners follow them too.** An owner's push is checked like anyone's. What owners have is the right to change any policy, so no policy can lock a team out for good.
+- **Listings follow them.** What a rules policy hides from someone is left out of their lists and their agents' lists, and named as not found.
+
+| Kind | Actions | Where it is checked |
+| --- | --- | --- |
+| Computers | `join`, `manage` | When an agent joins, and again at each later command, file or tunnel request |
+| Repositories | `read`, `push`, `force_push`, `delete_ref`, `manage` | On every git call through the relay, per ref for a push |
+| Vaults | `read`, `write`, `delete`, `move`, `manage` | On every read and change, by path, in the app, the agents' tools and search |
+| Plugins | `call`, `connect`, `manage` | On every tool call, and on setting up or removing an installation |
+| Secrets | `use`, `attach`, `manage` | When a command names a secret, when one is attached, and on each git call with a pinned credential |
+| Memory | `read`, `view`, and one per kind of write | On every read and write |
+
+The relay can't tell a force push from a push, so a `force_push` rule never matches there: forbid force pushes on the forge itself.
+
+### The defaults every team starts with
+
+Each is a rules policy on every object of its kind.
+
+| Policy | Effect |
+| --- | --- |
+| `default-compute`, `default-repository`, `default-vault`, `default-secret`, `default-memory` | Allow every member everything |
+| `default-plugin` | Allow every member the plugins' `read` and `safe` tools, and Happy Messaging in their own Chief of Staff conversation |
+| `default-plugin-destructive` | Allow only owners the plugins' `destructive` tools |
+| `default-plugin-admin` (deny) | Happy Admin, the tools that run the team, only for an owner, and only in their own Chief of Staff conversation |
+| `default-plugin-messaging` (deny) | Happy Messaging's tools only in your own Chief of Staff conversation |
+
+So on a new team everyone may do everything, except that only owners call plugins' destructive tools, and only an owner's Chief of Staff runs the team.
+
+### Examples
+
+```json
+// repository, allow, every repository: anyone pushes feature branches; infra pushes anywhere.
+{"rules": [
+  {"teams": ["members"], "actions": ["push"], "branches": ["feature/*", "fix/*"]},
+  {"teams": ["infra"], "actions": ["push"]}
+]}
+```
+
+```json
+// repository, deny, every repository: agents never rewrite or delete main.
+{"rules": [{"teams": ["members"], "actors": "agents", "actions": ["force_push", "delete_ref"],
+            "branches": ["main"], "message": "Agents cannot rewrite or delete main."}]}
+```
+
+```json
+// secret, allow, one secret: only infra sees and uses the production token; Ann may use it.
+{"rules": [
+  {"teams": ["infra"], "actions": ["view", "use"]},
+  {"users": ["u_ann"], "actions": ["use"]}
+]}
+```
+
+```json
+// plugin, deny, every plugin: only owners merge on GitHub.
+{"rules": [{"teams": ["members"], "not": [{"teams": ["owners"]}], "actions": ["call"],
+            "plugins": ["github"], "tools": ["merge*"], "message": "Only owners merge."}]}
+```
+
+A rule's `actors` narrows it to `people` acting themselves, `agents` acting for them, or `chief_of_staff`, an agent in its member's own Chief of Staff conversation. A turn acting for no single person counts as Members only: a rule for `members` covers it, and a rule naming another group or a person doesn't.
+
+### Changing a policy
+
+Owners keep policies in person, in **Settings › Policies**. No agent tool changes one. Deleting or disabling a default without another allow policy for its kind refuses that kind to everyone, owners included; an owner puts it back by enabling the default, or adding an allow policy with the rules in the table above.
+
+## The audit trail
+
+Holders of `audit.read`, owners by default, read the team's audit trail: who changed what and when. It records changes to groups and who is in them, owners, invitations and removals, computers (approvals, detaches, upgrades, removals), plugins and their default tools, and previews.

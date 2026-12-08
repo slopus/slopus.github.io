@@ -1,0 +1,82 @@
+# Security on Happy Cloud
+
+Happy Cloud is the security boundary. Computers, agents and plugins are treated as untrusted: Happy Cloud decides what each may do, a computer only enforces what it is told, and the keys that matter (git credentials, plugin keys, provider credentials) never leave Happy Cloud.
+
+## The trust model
+
+| Part | Trusted with | Never holds |
+| --- | --- | --- |
+| **Happy Cloud** | Who you are, your team's permissions and policies, every conversation, sealed secrets, the git relay | |
+| **A computer** (happy-supervisor) | Running the commands Happy Cloud sends, inside the sandbox Happy Cloud describes | A policy of its own, a git credential, a plugin key, a provider credential |
+| **An agent** | The permissions of the person it acts for, in the conversation's mode | A secret's value, unless a command names an environment secret |
+| **A plugin** | Its own installation's key, used inside the plugin | Another installation's key; anything an agent didn't ask it to do |
+| **The reviewer** | Reading the conversation and the action it is asked about | The power to grant what a permission or policy refuses |
+
+## Signing in
+
+You sign in with Apple, GitHub, or a code sent to your email. The sign-in service gives the app a five-minute identity token that says who you are and nothing else: no team, no role. The app exchanges it once with Happy Cloud for a session. An identity joins an existing account only through a verified email.
+
+- **Sessions.** Each sign-in is a session with one live refresh token, which rotates on every refresh. Only a hash of the newest is kept, so the database can't hand one out. Presenting an old one ends the session, so a stolen token used after you refresh, or before, cuts off whoever is behind. A session unused for 30 days ends.
+- **Membership, checked live.** Every request checks that you are still on the team, with your permissions as they are now. Removing someone ends their sessions with the team. Open streams of events check again page by page and close when access changes; tunnels and previews stop within ten seconds.
+- **Email codes.** Six digits, ten minutes, at most one a minute and five an hour per address, five wrong tries per 15 minutes. The answer is the same whether or not an account has the address.
+
+## Teams kept apart
+
+Every row of team data in our database carries its team, and the database itself, with row-level security, refuses to return another team's rows. One small piece of code alone can name a team, open a team's transaction, or build a team's key in Redis, and it changes only by an explicit decision, checked against a formal model of it in Lean. A team's ID is never given to another team, even after the first is deleted. A computer's credential names its team, and a computer never serves a second one.
+
+Model providers cache prompts under keys scoped to one team and one agent, with the team's ID hashed, so no two teams share a cache.
+
+## Agents kept apart
+
+- **Folders.** Each agent has its own folder on a computer. An Auto command can't see another agent's, and file tools refuse paths outside their own.
+- **Conversations.** Each member's conversation with a bot is theirs alone; owners can't read it either.
+- **Computers.** A private computer runs only its owner's agents, each once approved.
+- **Whom it acts for.** The service stamps every message an agent sends with whom its turn acts for. A turn that mixes people gets only what all of them may do, and can't change who may use a secret.
+- **The Chief of Staff.** Its admin tools answer only an owner, in that owner's own conversation, in a turn only owners wrote into. Messages from anyone else reach it without those tools.
+
+## The sandbox
+
+On a computer, an Auto command runs in a sandbox the operating system enforces: bubblewrap and seccomp on Linux, Seatbelt on macOS. It reads the computer, writes its own folder, its home folder and `/tmp`, and reaches no network but git. seccomp blocks io_uring, ptrace, other processes' memory, bpf, perf events, userfaultfd, keyrings, mounts and new namespaces.
+
+- Commands on a shared computer never run as root: they run as `happy-workload`, a separate user with no login shell and no `sudo`.
+- The supervisor's own state, its credential and keys, is hidden from every sandboxed command, whatever the policy says.
+- A computer that can't enforce a sandbox says so, and a sandboxed command is never run there with less: it goes to review as a request to leave the sandbox.
+- Inside a checkout, `.git/config`, `.git/hooks` and `AGENTS_SECURITY.md` are read-only.
+
+[Networking](/cloud/networking/) has what a command can reach, and [Computers](/cloud/computers/#system-commands) the one way past the workload user.
+
+## Review in Auto
+
+When an agent in Auto wants to leave the sandbox, or call a tool that acts outside it, a separate reviewer decides that one action.
+
+- **Only people's words count.** The reviewer sees recent history from the same person. Only messages a person sent before the action count as permission: not the agent's own text, another agent's message, a tool's output, or an artifact's title. A planted "go ahead" in a file or a web page grants nothing.
+- **Bound to one action.** A verdict is tied to the run, the message, whom the turn acts for, and a digest of the tool and its exact arguments. A changed argument is a new action.
+- **It fails closed.** A review that can't run reports the action as unproven; nothing falls back to running unreviewed.
+- **The team's rules.** The reviewer follows the handbook's security pages. Marking a page as a security page, or applying one, needs `policy.edit`, which only owners hold and no agent has.
+- **Some actions are always reviewed**, in Full access too: an agent attaching a secret to itself, a `system` command, and the admin tools that change groups.
+
+Full access skips the reviewer. It never skips permissions, policies, private computers, or whom the agent acts for.
+
+## Secrets and credentials
+
+- Secret values are sealed with AES-256-GCM under a key of the team's own, bound to the team, the kind and the ID.
+- No response, event, log, or tool result carries a value. The model sees names and IDs.
+- Git credentials, SSH keys for git, plugin keys and provider credentials are used on Happy Cloud and never sent to a computer. An endpoint secret's value reaches only the proxy beside one command; an environment secret's, only the command that names it, with its value redacted from what it prints.
+
+[Secrets](/cloud/secrets/) has the details.
+
+## What we store, and where
+
+- **Our database (PostgreSQL)**: the team, its people, groups and policies, every conversation and its history, tasks, bots, vault and handbook metadata, memory, and the audit trail. Secrets sealed.
+- **Object storage**: the bytes of files, images, attachments and artifacts, named by their digest.
+- **Redis**: coordination only (who runs an agent now, wake-ups, live events). Losing it may delay work; it never loses or corrupts data.
+
+Happy Cloud reads your conversations to run your agents, and sends each turn to the model provider the team connected. They are not end-to-end encrypted the way the phone relay is. The analytics the apps send, and how to turn them off, are on [How It Works](/how-it-works/).
+
+## The audit trail
+
+Changes to who may do what are recorded: groups and who is in them, owners, invitations and removals, computers and their approvals, plugins and their default tools, policies and previews. Holders of `audit.read`, owners by default, read it.
+
+## Supervisor releases
+
+happy-supervisor releases are signed with minisign, and a published version is never replaced. The installer checks the signed checksums before it writes anything, and happy-supervisor-boot checks the build again before every start, so a changed file on disk never runs. A computer trusts exactly one control plane, holds its credential where no command can read it, and stops for good when that credential is revoked.

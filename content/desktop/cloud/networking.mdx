@@ -1,0 +1,64 @@
+# Networking on Happy Cloud
+
+Nothing on Happy Cloud needs an open port. Computers dial out to Happy Cloud over one WebSocket. In Auto, an agent's commands reach no network but git; a command that needs a host asks, and the reviewer decides that one command. Credentials are added on the way out, so they are never on the computer to leak.
+
+## What a command can reach
+
+| Command | Network | Through the computer's proxy |
+| --- | --- | --- |
+| Auto | None: a network of its own, with only its own loopback | Git for the team's repositories |
+| Full access, or an Auto command the reviewer let out of the sandbox | The computer's network | Git, and the headers of the endpoint secrets it names |
+| `system` | The computer's network, directly | Nothing: no git relay, no secrets |
+| An MCP server on the computer | A network of its own | The hosts it declares |
+
+**Auto has no network.** A command runs in a network namespace of its own on Linux, or under Seatbelt on macOS, and reaches only two proxies the supervisor runs outside its sandbox, an HTTP one and a SOCKS5 one, through `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY`. Programs that ignore those variables have no network at all. UDP, direct DNS included, has no route.
+
+**`localhost` is the command's own.** In Auto a command may listen on a port and use Unix sockets, but its `127.0.0.1` is its own: `curl localhost:5173` doesn't reach a dev server another command started. Two commands that must talk can use a Unix socket in a folder both may write.
+
+**When a host is refused**, the agent is told which host and port, and why: not an approved host, a port not allowed, or a private address. It then asks to leave the sandbox, with a reason, and the reviewer allows or denies that one command. The person can also switch the conversation to Full access.
+
+## How the proxy decides
+
+Every command gets a proxy of its own, which the supervisor runs outside the sandbox and ends with the command. For a command in a network of its own (an Auto command, an MCP server), the proxy is the only way out. It resolves each name itself, once, and then:
+
+- checks the host against what the command may reach, and the port against its ports;
+- drops every address that is loopback, private, link-local, CGNAT, multicast, or the computer's own;
+- reports each refusal back, so the agent is told what was refused and why.
+
+In every mode, the proxy also refuses Happy Cloud's own hosts by name, without resolving them: the API, web and plugin hosts, the database, Redis, the sign-in service and object storage. A Full access command can skip the proxy by ignoring its variables: there, the proxy carries git and secret headers, and is not a network boundary.
+
+## Credentials on the way out
+
+Credentials are added outside the command, so a command can call an API it holds no key for:
+
+- **Git.** The team's repositories, as `happy:<name>` or by their own URLs, go to Happy Cloud's git relay over the computer's link, which adds the credential and talks to the forge. It works with the network off. [Git repositories](/cloud/repositories/#git-with-the-network-off).
+- **Endpoint secrets.** For the hosts of the endpoint secrets a command names, the supervisor's proxy terminates HTTPS with a certificate from the computer's own certificate authority, adds the header, and redacts the value from responses. The command gets the CA bundle in `SSL_CERT_FILE`, `NODE_EXTRA_CA_CERTS` and the like. [Secrets](/cloud/secrets/#how-a-command-gets-it).
+
+## Agents' web requests
+
+`web_fetch`, and `fetch` in an agent's `python`, run on Happy Cloud, not on a computer:
+
+- public HTTPS only, at most ten redirects, all on the same origin;
+- every address a name resolves to is checked, and the connection pinned to them, so a name can't point back inside;
+- no credentials, cookies, or anything that identifies the agent, and never an endpoint secret;
+- at most 10 MiB, read as plain text of up to 40,000 characters, in 60 seconds;
+- reviewed in Auto.
+
+Plugins that reach an address a person typed (Remote MCP, Kubernetes, Grafana) refuse private addresses and Happy Cloud's own hosts the same way.
+
+## Show a dev server with a preview
+
+An agent shows a person what it is running with `open_preview` and a port. The person gets a launch link that opens the dev server over HTTPS, on a domain of its own, apart from Happy Cloud's.
+
+- **Members only.** Every preview is for the team: each viewer opens it through their own launch link, good once and for about a minute, which becomes a session cookie for that preview alone. A URL alone opens nothing.
+- **It follows the agent.** A preview reaches the loopback of the agent's computer, wherever the agent is now. It ends when the agent, its bot or its task is archived, or the preview is deleted.
+- **Start the server with Full access.** Only a Full access command may listen where a preview reaches it; an Auto command's listener is in its own network. Start the dev server in the background with Full access, on a port nothing else on the computer uses.
+- Every request checks the viewer's access again; a session lasts an hour from its last use and twelve at most, and a revoked one stops within ten seconds.
+
+## Tunnels from the app
+
+The app can open a tunnel to an agent's computer. It reaches only that computer's loopback, through the agent's own network; ports 3128 and 28975 are always refused. A tunnel ends within ten seconds once the agent loses access or its computer goes offline, and lives at most an hour, with a minute of idle time and 64 MiB of traffic.
+
+## The computer's own link
+
+A computer opens one outbound WebSocket, over TLS, to Happy Cloud, and never listens. Commands, files, git, secret headers, previews and tunnels all travel over it. Both sides keep their messages until the other confirms them, so a dropped connection resumes within five minutes without losing or repeating anything. A computer needs outbound HTTPS to Happy Cloud and to `get.happy.engineering`, where its releases are, and nothing inbound.

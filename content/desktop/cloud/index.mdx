@@ -1,0 +1,69 @@
+# Happy Cloud
+
+Happy Cloud is Happy for a team, hosted by us. We run the team's server: its tasks, bots, feed, vaults, handbook and memory, and every agent's conversation. The commands run on computers your team connects, and the models on the subscriptions your team connects.
+
+## Sign in and create a team
+
+Sign in with Apple, GitHub, or a six-digit code sent to your email. The code lasts ten minutes, and an address gets at most one a minute and five an hour.
+
+Then create a team or accept an invitation. A team's name is 3 to 32 lowercase letters, digits and hyphens, not starting or ending with a hyphen; it becomes the team's own address. A few names are reserved (`api`, `app`, `cloud`, `docs`, `www` and others). Whoever creates a team is its first owner.
+
+A new team can start on the wait list. Until we let it in, its members can sign in and see that it is waiting, and nothing else works.
+
+Happy Cloud's API, and what agents say, calls a team a **server**, and calls the groups inside it, which hold permissions, **teams**. These pages say team for the whole and group for the groups.
+
+## What a team gets
+
+| Thing | What it is on Happy Cloud |
+| --- | --- |
+| [Tasks](/tasks/) | A piece of work with an owner and its own conversation. Any member starts one; the team sees it start. Subtasks and helpers work under it, each in its own folder. |
+| [Bots](/bots/) | A standing job with a name, a picture and instructions (up to 32 KiB). Each member talks to a bot in their own conversation: nobody else, owners included, sees it. People don't create bots; the Chief of Staff does, for an owner. |
+| [Chief of Staff](/chief-of-staff/) | The team's first bot, and the only one with the admin tools: groups, computers, MCP servers, bots. Every member has their own conversation with it; only an owner's gets those tools. |
+| [Computers](/cloud/computers/) | Machines your team connects. Agents run commands there. Shared with the team, or private to one member. |
+| [Repositories](/cloud/repositories/) | The team's git repositories. Agents check them out on a computer; credentials stay with us. |
+| Vaults | Shared folders of files. Every member reads every vault and, with `content.write`, changes it. Agents mount them in their `python` tool. |
+| [The feed](/feed/) | What agents publish as artifacts: reports, pages, images, apps. Todo lists, documents and calendars are artifacts too. |
+| Handbook | How work is done on the team: pages people and agents draft together, and an owner applies. Agents follow applied pages only. Its security pages steer the permission reviewer. Each member also has a private handbook only they and their agents reach. |
+| Memory | An experiment: a graph of what the team knows, which agents add to with evidence. People read it. Each person can turn it off for themselves. |
+| [Plugins](/cloud/plugins/) | Tools, skills and docs for agents: GitHub, Stripe, Vercel, Cloudflare and more. |
+| [Secrets](/cloud/secrets/) | Keys agents use without seeing them. |
+
+## Where the work runs
+
+There are two places, and the line between them is the security boundary.
+
+| On Happy Cloud | On your computers |
+| --- | --- |
+| Every agent's conversation, its turns and its history | Commands, and the file tools on a computer |
+| The `python` tool, with `/local`, vaults, skills and docs | Checkouts of your repositories |
+| Calls to model providers | Dev servers, and the previews of them |
+| Plugin tools, and the plugins' keys | MCP servers added to a computer |
+| The git relay, and every git credential | The sandbox each command runs in |
+| Secrets, sealed | |
+
+An agent with no computer still works: it reads and writes vaults and artifacts, runs `python`, fetches public pages and calls plugin tools. It needs a computer to run a shell command. [Computers & the supervisor](/cloud/computers/) has the rest.
+
+## Which models run, and who pays
+
+Happy Cloud offers no model of its own: every turn runs on a provider connection the team or one of its members added. Owners add the team's connections (`providers.manage`). Each member may add their own (`providers.own`), used only for the runs they start. During setup an owner connects one before the team goes on; the Chief of Staff's first turn with each person runs on a connection that person can use.
+
+A new conversation starts on the team's saved default model. Without one, it takes the first that a connection serves, in this order: Claude Opus 5.5 (an Anthropic key, a Claude sign-in, or Bedrock), GPT-6.2 Sol (an OpenAI key or a ChatGPT sign-in), Grok 4.7.
+
+## Permission modes
+
+A conversation runs in one of two modes: **Auto**, the default, or **Full access**. Happy Cloud has no Read only or Workspace write mode; a client that asks for one gets Auto.
+
+- **Auto.** Commands run in the computer's sandbox: they read the computer, write their own folder, their home folder and `/tmp`, and reach no network except git for the team's repositories. To go further, a command asks to leave the sandbox, and a separate reviewer decides that one command, against what a person actually asked for.
+- **Full access.** Commands run without the sandbox, as the computer's work user, with the network. Full access skips the reviewer, never the team's permissions, policies, or whom the agent acts for. A few actions are reviewed in Full access too: an agent attaching a secret to itself, a `system` command, and the admin tools that change groups.
+
+[Networking](/cloud/networking/) and [Security](/cloud/security/) go deeper. Desktop's four modes, and its own sandbox, are on [Exactly enough access](/permissions/).
+
+## Whom an agent acts for
+
+Every turn acts for someone: the person who wrote to the agent, or, when nobody did, the person its parent or children act for, or else whoever created it. The service stamps it on every message an agent sends; neither a client nor a tool argument can set it. The agent then has that person's permissions, and only those.
+
+A turn two people wrote into, or one another member's agent spoke into, acts for no single person. It changes shared content only if every one of them could, and it can't change who may use a secret.
+
+## Usage
+
+`usage.view_server`, which every member holds by default, shows the team's usage and each member's. A member's profile shows their tasks and the tokens their agents used. Tokens are recorded per agent, provider and model. Usage is never estimated: a request cut off before its provider reported usage is counted as unknown, not guessed.

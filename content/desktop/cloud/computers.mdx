@@ -1,0 +1,104 @@
+# Computers & the Supervisor
+
+On Happy Cloud, agents run commands on computers your team connects: a Linux server, a Mac mini, your laptop. Each runs happy-supervisor, which dials out to Happy Cloud over one WebSocket, opens no port, and runs each command inside the sandbox Happy Cloud asks for.
+
+```chief-of-staff connect a computer
+Give me the command to connect our Ubuntu build server as a shared computer
+Connect my MacBook as a private computer for my own agents
+```
+
+## Connect a computer
+
+A member asks for a join token, and gets back one install command per platform. Run it on the computer:
+
+```sh
+curl -fsSL https://get.happy.engineering/install.sh | sudo HAPPY_JOIN_URL=<join url> HAPPY_JOIN_TOKEN=<token> sh
+```
+
+On Windows, in a PowerShell run as administrator:
+
+```powershell
+$env:HAPPY_JOIN_URL='<join url>'; $env:HAPPY_JOIN_TOKEN='<token>'; irm https://get.happy.engineering/install.ps1 | iex
+```
+
+The installer downloads the release for the machine, checks it against the release's signed checksums before it writes anything, joins with the token, and installs the supervisor as a service that starts at boot. A join token is single-use and expires within the hour; the Chief of Staff's tokens last five minutes, so have someone signed in on the computer first. Whoever holds an unused token can join one computer with it.
+
+The supervisor joins with a description of the machine: OS, CPU, memory, disks, GPUs, whether it can sandbox, and who runs there. Happy Cloud gives back the computer's own credential, good for 90 days and renewed over the link once it is within 30 days of ending, so only a computer that stays offline until it ends has to join again.
+
+## Shared or private
+
+A computer's access is chosen when it is installed and never changes. To change it, install again.
+
+| | Shared | Private |
+| --- | --- | --- |
+| Install with | `sudo` | No `sudo` |
+| Who may add it | `pools.manage` (owners by default) | Any member with `compute.use`, who becomes its owner |
+| Whose agents run there | Every member's | Only its owner's, and each only after the owner approves it |
+| Commands run as | `happy-workload`, an unprivileged user the installer creates | The member who installed it |
+| Who sees it | Every member | Its owner alone |
+| Who renames or removes it | `pools.manage` | Its owner, or `pools.manage` |
+| Who upgrades it | `pools.manage` | `pools.manage` |
+
+A computer's ordinary commands never run as root. A shared token on a machine where they would is refused; a private computer installed with `sudo` joins, and runs its commands as `happy-workload`.
+
+**Approvals on a private computer.** An agent asking to join it waits for its owner's answer. An approval covers the work, not one agent: the subtasks and helpers the approved agent creates, at any depth, are approved with it. It outlasts the agent leaving and rejoining, and goes when the owner denies it, the agent is archived, or the computer is removed. Denying an approved agent revokes the agents it created too. A turn that acts for anyone but the owner, or for nobody, is refused as if the computer weren't there.
+
+## What a computer needs
+
+| Platform | Runs agents' commands | Needs |
+| --- | --- | --- |
+| Linux, x86_64 or aarch64 | Yes | bubblewrap 0.8 or later and unprivileged user namespaces. The installer adds bubblewrap where it can, and the AppArmor profile Ubuntu 23.10 and later need. |
+| macOS, Intel or Apple silicon | Yes | `/usr/bin/sandbox-exec`, which every Mac has |
+| Windows x86_64 | Not yet | It joins and shows its status, but commands, file tools and previews run only on Linux and macOS |
+
+A computer that can't sandbox still joins, and the team sees why. In Auto, every command there is reviewed as a request to leave the sandbox, and runs with the computer's full rights only if allowed.
+
+## What runs where
+
+Agents' conversations, `python`, vaults, plugins, the git relay and secrets stay on Happy Cloud ([Happy Cloud](/cloud/#where-the-work-runs)). On a computer:
+
+- **Commands**, each its own process tree, which the supervisor can always kill whole.
+- **File tools** and the `/computer/<id>` folder an agent's `python` sees.
+- **Checkouts** of the team's repositories ([Git repositories](/cloud/repositories/)).
+- **Dev servers**, which a [preview](/cloud/networking/#show-a-dev-server-with-a-preview) shows to the team.
+- **MCP servers** added to the computer, always sandboxed, reaching only the hosts they declare.
+
+## Each agent's own folder
+
+Every agent, a subtask or a helper as much as a task, gets its own folder on the computer, its workspace. Agents sharing a computer don't share files: an Auto command can't see another agent's folder, and a file tool refuses a path outside its own. Parents and children share through vaults, artifacts and messages.
+
+An agent joins one computer at a time, with `join_computer`, and a computer takes any number of agents at once. An agent that runs no command on a computer for its idle limit is detached: a day by default, set per computer or for the team (0 never detaches, at most a year). A command still running keeps it there.
+
+## Online and offline
+
+A computer is online while it answers. One that hasn't answered for 60 seconds reads as offline, and its agents are told. The link survives a dropped connection: both sides queue their messages until the other confirms them, so a reconnect within five minutes resumes without losing or repeating anything. A computer that restarts loses its running commands; their agents are told that the connection was reset and the files kept.
+
+## System commands
+
+A sudo install also lets the supervisor run chosen commands outside the sandbox as the account that installs software: root on Linux, Homebrew's owner on macOS. That is how an agent can `apt-get install` or `brew install`.
+
+- It is off on Happy Cloud until someone who manages the computer turns it on.
+- Only an owner's Chief of Staff conversation may ask for one, by default, and only in a turn only owners wrote into.
+- Every one is reviewed, in Full access too. It takes no secrets and no input once started.
+- After each one, Happy Cloud replaces the computer's credential, since root can read it.
+
+As root, a system command can do anything on the machine. Treat a machine that ran them as belonging to whoever approves them. Ending the install command with `sh -s -- --no-system` instead of `sh` leaves it off; `sudo happy-supervisor system disable --state-dir /var/lib/happy-supervisor` turns it off on a Linux machine later.
+
+## Upgrade, monitor and remove
+
+- **Upgrade.** On every platform the installed service is happy-supervisor-boot, which runs the supervisor, checks the release against its signature before every start, and changes version when asked. Ask the Chief of Staff to upgrade a computer, or every computer at once. The computer changes version only once nothing runs on it, since that restarts the supervisor. A new version that exits or doesn't connect within two minutes is stopped, and boot starts the one before. Running the installer again without a token also upgrades in place.
+- **Monitor.** Any member watches a shared computer's CPU, memory, GPUs, disks and processes live in the app; a private computer's owner watches theirs. Nothing is stored.
+- **Remove.** Removing a computer revokes its credential at once. Its agents are detached and told, its commands stop, and the supervisor stops for good, with exit code 3. Uninstalling the service does not remove the computer from the team; removing it in the app does.
+
+A team has at most 64 computers.
+
+## Install by hand
+
+The installer's steps, for a machine you set up yourself (Linux, as root):
+
+1. Install `happy-supervisor` and bubblewrap.
+2. Create the workload user, with no login shell, in no `sudo` or `docker` group: `useradd --system --create-home --home-dir /home/happy-workload --shell /usr/sbin/nologin happy-workload`.
+3. Join, with the token on stdin rather than the command line: `happy-supervisor join --url <join url> --token-file - --workload-user happy-workload`.
+4. Run `happy-supervisor run --state-dir /var/lib/happy-supervisor --workload-user happy-workload` as a systemd service with `Delegate=yes` (for memory and process limits) and `RestartPreventExitStatus=3`, so a removed computer stays stopped.
+
+The supervisor's [install guide](https://github.com/slopus/happy-supervisor/blob/main/docs/install.md) covers containers, macOS and Windows.

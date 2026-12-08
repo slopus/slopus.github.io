@@ -1,0 +1,82 @@
+# Plugins on Happy Cloud
+
+A plugin gives a team's agents tools, skills and docs: GitHub, Stripe, Cloudflare and more, each set up once with the team's own key. The key stays with the plugin. Agents call the plugin's tools, and never hold the credential behind them.
+
+```chief-of-staff set up plugins
+Which plugins does the team have, and which tools do agents get from each?
+Let agents use only the read tools of the Stripe plugin
+```
+
+## Built-in plugins
+
+Every Happy Cloud team is offered these. Each installation brings its own key.
+
+| Plugin | What agents can do with it | Set up with |
+| --- | --- | --- |
+| GitHub | Organizations, repositories and their permissions, code, pull requests, issues, Actions, checks, releases, search; add repositories for git | Happy's GitHub App, or a personal access token |
+| Cloudflare | Zones and settings, DNS and cache, Workers, Pages, R2, KV, D1, WAF rules, analytics, tunnels | An API token |
+| Vercel | Projects and logs, deploys from connected repositories, production traffic, domains, DNS, environment | An access token |
+| Stripe | Balances, customers, payments, subscriptions, invoices, payouts; create customers, products, prices and payment links; refunds | A restricted or secret key |
+| RevenueCat | Projects, product catalogs, customers, metrics; promotional entitlements, offerings, packages | A v2 key |
+| App Store Connect | Apps, builds, TestFlight, versions and review submissions, reviews, certificates, profiles | A team API key |
+| Google Play | Edits, tracks and staged rollouts, bundle uploads, listings, reviews, in-app products and subscriptions | A service account key |
+| Grafana | Dashboards, datasource queries, alerts, silences, annotations | Its URL and a service account token |
+| Kubernetes | Any resource, workload status, events, pod logs, access checks; apply, delete, scale, restart, cordon | A ServiceAccount token, to a public API server |
+| Firecrawl | Scrape, map, search and crawl public sites; extract structured data | An API key |
+| Browser Use | Run hosted browser tasks and read their results | An API key |
+| Browserbase | Manage browser sessions and drive them | An API key |
+| Remote MCP | One remote MCP server's tools, over Streamable HTTP. Install it once per server | The server's URL, and a bearer token or header |
+
+Three come with every team, already installed:
+
+- **Happy**: docs alone, Happy Cloud's own pages for agents, at `/docs/happy/` in their `python` tool.
+- **Happy Admin**: the tools that run the team: groups, computers, MCP servers, bots, the team's default plugin tools, system commands, permanent deletion. By default only an owner gets them, in their own Chief of Staff conversation. Removing or disabling it takes them from everyone.
+- **Happy Messaging**: tools to manage the team's chat channels: create, rename and archive them, and change who is in them. No tool reads or posts messages. Agents use them only in their member's own Chief of Staff conversation.
+
+**Memory** is a feature plugin: each person has it unless they uninstall it, which hides the team's memory graph and its tools from them, in every team they are in, and deletes nothing.
+
+## Install and set up a plugin
+
+Every member sees the plugins and the team's installations. Installing, setting up, enabling, disabling and removing need `mcp.manage`, owners by default.
+
+1. **Install.** A plugin may be installed several times, each installation with its own label and key: `plugin_github_` names the first one's tools, `plugin_github_2_` the second's.
+2. **Set up.** Either a form, whose fields are checked and never echoed back, or a sign-in on the provider's site, which returns to Happy Cloud's plugin server. An installation is `not_configured` until it is set up, then `active`.
+3. **Choose its default tools.** Every agent gets the tools an installation's defaults allow: all of them, those added later included, or only the ones named, or none. The Chief of Staff's conversation gets every tool of each enabled installation.
+4. **Enable or disable.** A disabled installation gives no agent its tools, and keeps its key and defaults for when it is enabled again.
+
+**Remove.** The plugin's uninstall hook runs, then its keys, its stored data and its git credentials are deleted whether or not the hook succeeded. Repositories it added stay, and git to them stops until they authenticate another way.
+
+## How agents get a plugin's tools
+
+- An agent finds a plugin's tools with `tool_search`, and is told which installations are active.
+- Its instructions list every plugin it may use, with each one's docs at `/docs/<plugin>/` and skills at `/skills/<plugin>/`, read-only in `python`. Shell commands on a computer don't see either.
+- Each call is checked when it is made: against the installation's default tools and the plugin policies, and by the reviewer where the mode asks for it.
+- A plugin's key is used inside the plugin, on Happy Cloud. It never reaches the agent, its computer, or a tool result.
+
+## Tool classes and who may call them
+
+Every plugin tool declares a class:
+
+| Class | Means | Who calls it by default |
+| --- | --- | --- |
+| `read` | Reads and changes nothing | Every member's agents |
+| `safe` | Changes something that can be seen and rolled back: a commit, an edited issue | Every member's agents |
+| `destructive` | Can damage something for good: deleting a record, deploying, moving traffic, publishing, changing who has access | Owners' agents only |
+
+The defaults are plugin policies ([Roles, permissions & policies](/cloud/permissions/#policies)), so an owner changes them like any policy: give destructive tools to the Infra group, keep merges on GitHub to owners, or let agents write to one repository only. A rule names plugins by ID, so it covers every installation of a plugin, and tools by name or class, so a tool a plugin adds later falls under the rule for its class. Remote MCP tools always count as destructive: a server's own claim that a tool is read-only is not evidence.
+
+**Guidance for the reviewer.** Owners (`policy.edit`) can write, per plugin and per tool, how the reviewer should judge its calls. The reviewer reads it beside each call it reviews. It grants nothing: a call the policies refuse is never reviewed. Every member reads it, and it goes to the reviewer's model provider, so it must hold no secrets.
+
+## MCP servers on a computer
+
+Besides Remote MCP, an owner can add an MCP server that a computer starts over stdio (`mcp.manage`, or the Chief of Staff's `add_mcp_server`). It always runs sandboxed and isolated, reaching only the hosts it declares. Only an owner, in the app, binds credentials to it; the Chief of Staff saves a launch without any.
+
+## Custom plugins: your own skills and docs
+
+Agents can make a custom plugin: a name, a description, a picture, and skills and docs. It has no tools, keys or installations, and is there for everyone who sees it as soon as it exists.
+
+- **The team's**: every member and every agent sees it. Making or changing one needs `content.write`.
+- **Your own**: only you, and only runs acting for you alone, see it.
+- At most 100 text files, 4 MiB together: each skill a folder with a valid `SKILL.md`, and docs under `docs/`.
+
+Skills also come from a vault's Skills folder, which every agent sees. [Skills & MCP](/extending/) covers the format.
