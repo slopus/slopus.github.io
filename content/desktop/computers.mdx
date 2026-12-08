@@ -22,16 +22,15 @@ On a server you run yourself, a runner gives the team's agents a separate machin
 
 Everything above runs with no cloud of ours involved: one Happy on a machine you control, the team signing in to it. → [Bring your team](/guides/team-server/), [Run it on a remote machine](/guides/remote-server/)
 
-## Coming with Happy Cloud
+<Anchor id="coming-with-happy-cloud" />
 
-Adding a computer takes a single command. It dials out to the team and never accepts an inbound connection, so there is no port to open and nothing to expose. Each computer is shared in one of four ways:
+## On Happy Cloud
 
-| Mode | What it means |
+On Happy Cloud, the team we host, adding a computer takes one command. It dials out to the team and never accepts an inbound connection, so there is no port to open. Each computer is one of two kinds:
+
+| Access | What it means |
 | --- | --- |
-| **Sandbox** | Every agent gets its own sealed space, with no direct network. Team secrets are applied on the way out, so the agent never holds them. |
-| **Shared** | Agents run side by side on the machine, kept apart from each other. |
-| **Exclusive** | One agent at a time has the whole machine. For the phone farm, the GPU, the thing with a license dongle. |
-| **Private** | Your own computer. Only your agents, and only after you say yes. |
+| **Shared** | Every member's agents run there, each in its own folder. In Auto their commands are sandboxed, with no network but git. |
+| **Private** | Your own computer. Only your agents, and each only after you say yes. |
 
-Your repository credentials stay with the team and are not copied onto the machines that do the work.
-
+Your repository credentials stay with the team and are never copied onto the machines that do the work. [Computers & the Supervisor](/cloud/computers/) has the rest.

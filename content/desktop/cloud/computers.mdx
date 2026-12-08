@@ -41,7 +41,11 @@ A computer's access is chosen when it is installed and never changes. To change 
 
 A computer's ordinary commands never run as root. A shared token on a machine where they would is refused; a private computer installed with `sudo` joins, and runs its commands as `happy-workload`.
 
-**Approvals on a private computer.** An agent asking to join it waits for its owner's answer. An approval covers the work, not one agent: the subtasks and helpers the approved agent creates, at any depth, are approved with it. It outlasts the agent leaving and rejoining, and goes when the owner denies it, the agent is archived, or the computer is removed. Denying an approved agent revokes the agents it created too. A turn that acts for anyone but the owner, or for nobody, is refused as if the computer weren't there.
+**Approvals on a private computer.** An agent asking to join it waits for its owner's answer.
+
+- An approval covers the work, not one agent: the subtasks and helpers the approved agent creates, at any depth, are approved with it.
+- It outlasts the agent leaving and rejoining. It goes when the owner denies it, the agent is archived, or the computer is removed; denying an agent revokes the agents it created too.
+- A turn that acts for anyone but the owner, or for nobody, is refused as if the computer weren't there.
 
 ## What a computer needs
 
@@ -55,7 +59,7 @@ A computer that can't sandbox still joins, and the team sees why. In Auto, every
 
 ## What runs where
 
-Agents' conversations, `python`, vaults, plugins, the git relay and secrets stay on Happy Cloud ([Happy Cloud](/cloud/#where-the-work-runs)). On a computer:
+Agents' conversations, `python`, vaults, plugins, the git relay and secrets stay on [Happy Cloud](/cloud/#where-the-work-runs). On a computer:
 
 - **Commands**, each its own process tree, which the supervisor can always kill whole.
 - **File tools** and the `/computer/<id>` folder an agent's `python` sees.

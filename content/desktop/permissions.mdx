@@ -2,7 +2,7 @@
 
 Sharing agents with a team raises a question that an agent on one person's laptop never had to answer: when an agent acts, on whose authority?
 
-Happy answers it in layers. Every agent works inside a sandbox and asks before it crosses the line. A bot holds only the keys its job needs. Roles for people come next, with Happy Cloud.
+Happy answers it in layers. Every agent works inside a sandbox and asks before it crosses the line. A bot holds only the keys its job needs. On Happy Cloud, people get roles too.
 
 ## For every agent: the sandbox
 
@@ -22,15 +22,17 @@ A bot can be limited to the secrets its job needs, kept away from the team's oth
 
 We build Happy with Happy, and on our own team the signing keys for the phone apps are attached to one bot and to nothing else, and each of our 49 secrets carries a note saying who supplied it and what it is for. → [Secrets](/secrets/), [restrict a bot](/recepies/bot-settings/)
 
-## Coming with Happy Cloud
+<Anchor id="coming-with-happy-cloud" />
 
-Today everyone on a team server has the same authority, so it is for people who trust each other. Happy Cloud adds:
+## On Happy Cloud
 
-- invitations that carry a role;
-- custom roles;
-- private vaults;
-- letting a role use a secret it can never read;
-- an audit trail.
+A team server you run gives everyone the same authority, so it is for people who trust each other. On Happy Cloud, the team we host, people get roles:
+
+- owners and members, and groups that hold [permissions](/cloud/permissions/#every-permission-and-who-holds-it-by-default);
+- invitations that put a person in groups, or make them an owner;
+- [policies](/cloud/permissions/#policies) on computers, repositories, vaults, plugins, secrets and memory, which bind owners too;
+- secrets an agent uses without seeing; every member sees and uses every team secret, unless a policy narrows it ([Secrets on Happy Cloud](/cloud/secrets/));
+- an [audit trail](/cloud/permissions/#the-audit-trail).
 
 And the rule under all of them: an agent never has more authority than the person it works for.
 

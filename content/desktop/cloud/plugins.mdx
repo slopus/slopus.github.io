@@ -63,7 +63,9 @@ Every plugin tool declares a class:
 | `safe` | Changes something that can be seen and rolled back: a commit, an edited issue | Every member's agents |
 | `destructive` | Can damage something for good: deleting a record, deploying, moving traffic, publishing, changing who has access | Owners' agents only |
 
-The defaults are plugin policies ([Roles, permissions & policies](/cloud/permissions/#policies)), so an owner changes them like any policy: give destructive tools to the Infra group, keep merges on GitHub to owners, or let agents write to one repository only. A rule names plugins by ID, so it covers every installation of a plugin, and tools by name or class, so a tool a plugin adds later falls under the rule for its class. Remote MCP tools always count as destructive: a server's own claim that a tool is read-only is not evidence.
+The defaults are plugin policies ([Roles, permissions & policies](/cloud/permissions/#policies)), so an owner changes them like any policy: give destructive tools to the Infra group, keep merges on GitHub to owners, or let agents write to one repository only.
+
+A rule names plugins by ID, so it covers every installation of a plugin, and tools by name or class, so a tool a plugin adds later falls under the rule for its class. Remote MCP tools always count as destructive: a server's own claim that a tool is read-only is not evidence.
 
 **Guidance for the reviewer.** Owners (`policy.edit`) can write, per plugin and per tool, how the reviewer should judge its calls. The reviewer reads it beside each call it reviews. It grants nothing: a call the policies refuse is never reviewed. Every member reads it, and it goes to the reviewer's model provider, so it must hold no secrets.
 

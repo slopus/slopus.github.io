@@ -37,7 +37,7 @@ describe('static document pages', () => {
 
   it('makes every copied documentation source renderable', () => {
     expect(documentsForProduct('happy')).toHaveLength(18)
-    expect(documentsForProduct('desktop')).toHaveLength(56)
+    expect(documentsForProduct('desktop')).toHaveLength(64)
 
     for (const document of documents) {
       const markdown = prepareMarkdown(getDocumentSource(document))
@@ -70,7 +70,7 @@ describe('static document pages', () => {
     expect(trail.getAttribute('aria-expanded')).toBe('true')
     expect(menu.hidden).toBe(false)
     expect(within(menu).getByRole('link', { name: 'Chief of Staff' }).getAttribute('aria-current')).toBe('page')
-    expect([...menu.querySelectorAll('.docs-nav-group > h2, .docs-nav-fold > summary')].map((heading) => heading.textContent)).toEqual(['Start here', 'Your team', 'The app', 'Where this goes', 'Under the hood', 'Guides', 'Compare', 'Blog', 'Changelog', 'For agents'])
+    expect([...menu.querySelectorAll('.docs-nav-group > h2, .docs-nav-fold > summary')].map((heading) => heading.textContent)).toEqual(['Start here', 'Your team', 'The app', 'Where this goes', 'Under the hood', 'Cloud', 'Guides', 'Compare', 'Blog', 'Changelog', 'For agents'])
 
     fireEvent.click(trail)
     expect(menu.hidden).toBe(true)
@@ -546,8 +546,10 @@ describe('static document pages', () => {
     for (const id of ['how-members-sign-in', 'how-desktop-and-phones-reach-the-server', 'whose-claude-codex-and-grok-accounts-pay', 'sandbox-and-review-on-a-shared-server', 'what-the-team-owner-can-do', 'set-up-a-team-server', 'join-or-leave-a-team', 'share-your-own-computer-with-someone', 'what-we-haven-t-built-yet']) {
       expect(markup, id).toContain(`<h2 id="${id}">`)
     }
-    // The guide is about the self-hosted server only: no self-versus-cloud framing.
-    expect(markup).not.toMatch(/cloud|hosted option|Happy-hosted/i)
+    // The guide is about the self-hosted server only: no self-versus-cloud framing. The sidebar and
+    // previous/next link the Cloud section, so only the article is checked.
+    const article = markup.slice(markup.indexOf('<h1'), markup.indexOf('<nav class="document-pagination"'))
+    expect(article).not.toMatch(/cloud|hosted option|Happy-hosted/i)
   })
 
   it('lists Secrets under the hood after Workspaces, with a search title and description that fit', () => {
@@ -593,7 +595,7 @@ describe('static document pages', () => {
 
     const [sidebar] = screen.getAllByRole('navigation', { name: 'Documentation navigation' })
     const groups = [...sidebar.querySelectorAll('.docs-nav-group > h2, .docs-nav-fold > summary')]
-    expect(groups.map((heading) => heading.textContent)).toEqual(['Start here', 'Your team', 'The app', 'Where this goes', 'Under the hood', 'Guides', 'Compare', 'Blog', 'Changelog', 'For agents'])
+    expect(groups.map((heading) => heading.textContent)).toEqual(['Start here', 'Your team', 'The app', 'Where this goes', 'Under the hood', 'Cloud', 'Guides', 'Compare', 'Blog', 'Changelog', 'For agents'])
     const posts = within(groups.find((heading) => heading.textContent === 'Blog')!.closest('section')!).getAllByRole('link').map((link) => link.getAttribute('href'))
     expect(posts).toEqual(['/workos/', '/tailcat/', '/updates/', '/stem-cell/'])
     expect(screen.getByRole('heading', { level: 1, name: /team sign-in with workos/i })).toBeTruthy()
@@ -728,7 +730,7 @@ describe('static document pages', () => {
   })
 
   it('puts a copyable Chief of Staff prompt right after the intro of every page it can help with', () => {
-    const withPrompt = ['quick-start', 'chief-of-staff', 'models', 'permissions', 'secrets', 'workspaces', 'agents', 'mobile', 'multiplayer', 'extending', 'guides/configuration', 'guides/remote-server', 'guides/team-server', 'migrate']
+    const withPrompt = ['quick-start', 'chief-of-staff', 'models', 'permissions', 'secrets', 'workspaces', 'agents', 'mobile', 'multiplayer', 'extending', 'guides/configuration', 'guides/remote-server', 'guides/team-server', 'migrate', 'cloud/permissions', 'cloud/computers', 'cloud/repositories', 'cloud/secrets', 'cloud/plugins']
     for (const document of documentsForProduct('desktop')) {
       const markup = renderPath(`/${document.path}/`)
       const block = markup.indexOf('<aside class="cos-prompt"')

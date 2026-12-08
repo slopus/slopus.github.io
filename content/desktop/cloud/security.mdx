@@ -22,9 +22,11 @@ You sign in with Apple, GitHub, or a code sent to your email. The sign-in servic
 
 ## Teams kept apart
 
-Every row of team data in our database carries its team, and the database itself, with row-level security, refuses to return another team's rows. One small piece of code alone can name a team, open a team's transaction, or build a team's key in Redis, and it changes only by an explicit decision, checked against a formal model of it in Lean. A team's ID is never given to another team, even after the first is deleted. A computer's credential names its team, and a computer never serves a second one.
-
-Model providers cache prompts under keys scoped to one team and one agent, with the team's ID hashed, so no two teams share a cache.
+- **The database.** Every row of team data carries its team, and PostgreSQL's row-level security refuses to return another team's rows.
+- **One gate in the code.** One small piece of code alone can name a team, open a team's transaction, or build a team's key in Redis. It changes only by an explicit decision, checked against a formal model of it in Lean.
+- **IDs.** A team's ID is never given to another team, even after the first is deleted.
+- **Computers.** A computer's credential names its team, and a computer never serves a second one.
+- **Prompt caches.** Model providers cache prompts under keys scoped to one team and one agent, with the team's ID hashed, so no two teams share a cache.
 
 ## Agents kept apart
 

@@ -12,6 +12,14 @@
 /changelog/updates-without-interruption/
 /chief-of-staff/
 /claude-code-remote-control/
+/cloud/
+/cloud/computers/
+/cloud/networking/
+/cloud/permissions/
+/cloud/plugins/
+/cloud/repositories/
+/cloud/secrets/
+/cloud/security/
 /comparisons/buzz/
 /computers/
 /cursor-projects-claude-team-capy/

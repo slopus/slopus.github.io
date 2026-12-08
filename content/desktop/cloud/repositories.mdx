@@ -27,7 +27,11 @@ A repository authenticates in one of these ways, all applied by Happy Cloud's gi
 | **A pinned git credential** | A team secret of type `git_credential`: a token, a username and password, or an SSH key, scoped to one git server | Its server, for any member's agent |
 | **None** | HTTPS without a credential, for public repositories | SSH is refused |
 
-**Happy's GitHub App or a personal access token.** The App needs nothing stored but its installation; GitHub decides which repositories it reaches, and removing or suspending it on GitHub stops git to them. A token is simpler to set up and works where the App can't be installed. A fine-grained token needs Contents read and write for git, and Members read to show organization roles; a classic one needs `repo` and `read:org`. Disconnecting a token forgets it on Happy Cloud only, since GitHub can't revoke a personal access token through its API: delete it on GitHub too.
+**Happy's GitHub App or a personal access token.**
+
+- **The App** needs nothing stored but its installation. GitHub decides which repositories it reaches, and removing or suspending it on GitHub stops git to them.
+- **A token** is simpler to set up and works where the App can't be installed. A fine-grained token needs Contents read and write for git, and Members read to show organization roles; a classic one needs `repo` and `read:org`.
+- Disconnecting a token forgets it on Happy Cloud only, since GitHub can't revoke a personal access token through its API: delete it on GitHub too.
 
 Removing the plugin, or disconnecting its account, deletes the credentials it made. The repositories stay, and git to them is refused until one is set up again. It never falls back to going without a credential.
 

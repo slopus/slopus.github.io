@@ -16,6 +16,7 @@ export type DocumentGroup =
   | 'The app'
   | 'Where this goes'
   | 'Under the hood'
+  | 'Cloud'
   | 'Compare'
 
 export interface DocumentEntry {
@@ -415,6 +416,86 @@ const desktopDocuments: DocumentDefinition[] = [
     group: 'Under the hood',
   },
   {
+    // Happy Cloud, the hosted team server (happy-cluster, happy-supervisor, happy-accounts).
+    path: 'cloud',
+    sourcePath: '/content/desktop/cloud/index.mdx',
+    title: 'Happy Cloud',
+    pageTitle: 'Happy Cloud: Hosted Happy for Teams, on Your Own Computers',
+    description: 'Happy Cloud hosts your team: tasks, bots, vaults and every agent conversation. Commands run on computers you connect, models on subscriptions you connect.',
+    cardLine: 'We host the team, you keep the computers',
+    group: 'Cloud',
+  },
+  {
+    path: 'cloud/permissions',
+    sourcePath: '/content/desktop/cloud/permissions.mdx',
+    title: 'Roles, Permissions & Policies',
+    navLabel: 'Roles & policies',
+    pageTitle: 'Roles, Permissions and Policies for a Team of AI Agents — Happy Cloud',
+    description: 'Owners, members and groups on Happy Cloud: every permission and its default, who can read and change what, and policies for computers, repositories and secrets.',
+    cardLine: 'Who may do what, agents included',
+    group: 'Cloud',
+  },
+  {
+    path: 'cloud/computers',
+    sourcePath: '/content/desktop/cloud/computers.mdx',
+    title: 'Computers & the Supervisor',
+    navLabel: 'Computers',
+    pageTitle: 'Connect Your Own Computers to Happy Cloud: happy-supervisor',
+    description: 'Connect a Linux server, Mac or laptop to Happy Cloud with one command. It dials out, opens no port, and runs every agent command in a sandbox.',
+    cardLine: 'Your machines, no open ports',
+    group: 'Cloud',
+  },
+  {
+    path: 'cloud/repositories',
+    sourcePath: '/content/desktop/cloud/repositories.mdx',
+    title: 'Git Repositories',
+    navLabel: 'Repositories',
+    pageTitle: 'Git for AI Agents Without Credentials on the Machine — Happy Cloud',
+    description: "Your team's git repositories on Happy Cloud: agents check out a branch of their own, and every fetch and push goes through a relay that holds the credential.",
+    cardLine: 'Git that works with no key on the machine',
+    group: 'Cloud',
+  },
+  {
+    path: 'cloud/secrets',
+    sourcePath: '/content/desktop/cloud/secrets.mdx',
+    title: 'Secrets on Happy Cloud',
+    navLabel: 'Secrets',
+    pageTitle: 'Secrets for AI Agents on Happy Cloud: Keys Agents Use Without Seeing',
+    description: 'Endpoint, environment and git secrets on Happy Cloud: who sees and uses each, how a command gets one without the model seeing it, and OIDC tokens.',
+    cardLine: 'Keys your agents use, never see',
+    group: 'Cloud',
+  },
+  {
+    path: 'cloud/plugins',
+    sourcePath: '/content/desktop/cloud/plugins.mdx',
+    title: 'Plugins on Happy Cloud',
+    navLabel: 'Plugins',
+    pageTitle: 'Plugins for AI Agents: GitHub, Stripe, Cloudflare and More — Happy Cloud',
+    description: "Happy Cloud's plugins give agents tools, skills and docs for GitHub, Stripe, Cloudflare, Vercel and more. The team's key stays with the plugin.",
+    cardLine: 'Tools for your agents, keys kept back',
+    group: 'Cloud',
+  },
+  {
+    path: 'cloud/networking',
+    sourcePath: '/content/desktop/cloud/networking.mdx',
+    title: 'Networking on Happy Cloud',
+    navLabel: 'Networking',
+    pageTitle: 'Networking for AI Agents: No Open Ports, Git Without Network — Happy Cloud',
+    description: "What an agent's commands can reach on Happy Cloud: no network in Auto but git, credentials added on the way out, previews of dev servers, and tunnels.",
+    cardLine: 'No open ports, no network by default',
+    group: 'Cloud',
+  },
+  {
+    path: 'cloud/security',
+    sourcePath: '/content/desktop/cloud/security.mdx',
+    title: 'Security on Happy Cloud',
+    navLabel: 'Security',
+    pageTitle: 'Security on Happy Cloud: Sandbox, Review, Sealed Secrets, Team Isolation',
+    description: "Happy Cloud's trust model: sign-in and sessions, teams kept apart in the database, the sandbox, Auto review, sealed secrets and signed supervisor releases.",
+    cardLine: 'What we trust, and what we never hold',
+    group: 'Cloud',
+  },
+  {
     // Took the deployment detail that /multiplayer/ carried until it became the feature page.
     path: 'guides/team-server',
     sourcePath: '/content/desktop/guides/team-server.mdx',
@@ -740,7 +821,7 @@ export const documents: DocumentEntry[] = [
 
 const productDocumentGroups: Record<ProductKey, DocumentGroup[]> = {
   happy: ['Start here', 'Guides', 'Features', 'Use cases', 'Comparisons', 'Releases', 'Resources'],
-  desktop: ['Start here', 'Your team', 'The app', 'Where this goes', 'Under the hood', 'Guides', 'Compare', 'Blog', 'Changelog', 'Recipes'],
+  desktop: ['Start here', 'Your team', 'The app', 'Where this goes', 'Under the hood', 'Cloud', 'Guides', 'Compare', 'Blog', 'Changelog', 'Recipes'],
 }
 
 export function documentsForProduct(product: ProductKey) {
