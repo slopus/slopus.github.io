@@ -87,7 +87,7 @@ Happy Cloud stores data in the United States. If you use it from elsewhere, your
 - Team content is kept while the team exists, until it is deleted.
 - Removing a member ends their sessions with the team. What they added to the team stays with the team.
 - A sign-in session unused for 30 days ends.
-- Deleting a team hides it at once. We don't purge a deleted team's data automatically yet; to have it erased, contact us.
+- Deleting a team hides it at once, and its data is deleted within 30 days.
 - Removing a secret, credential, or plugin deletes the credentials it held.
 
 ### Your choices and rights
