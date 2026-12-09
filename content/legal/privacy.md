@@ -55,7 +55,7 @@ Happy Cloud runs a team's server for it: its tasks, bots, feed, vaults, handbook
 - To run the service: to run your team's agents, show the team its work, enforce its permissions and policies, and keep teams apart.
 - To send each agent's turn to the model provider your team or you connected. Happy Cloud offers no model of its own.
 - To bill for paid tools, prevent abuse, investigate security incidents, and answer support requests.
-- We don't sell your data, use your content for advertising, or train models on it.
+- We don't sell your data or use your content for advertising.
 
 ### Who can see it within your team
 
