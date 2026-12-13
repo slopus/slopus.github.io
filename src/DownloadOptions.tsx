@@ -206,8 +206,8 @@ function StoreRating({ store }: { store: keyof typeof MOBILE_STORE_RATINGS }) {
   const rating = MOBILE_STORE_RATINGS[store]
   return (
     <p className="store-rating" aria-label={`${rating.score} stars from ${rating.count.toLocaleString('en-US')} ${rating.store} ${rating.noun} in the US`}>
-      <span className="store-stars" aria-hidden="true">★★★★★</span>
-      <strong>{rating.score}</strong>
+      {/* Stars and score stay together; where the line does not fit, the count goes under them. */}
+      <span className="store-score"><span className="store-stars" aria-hidden="true">★★★★★</span><strong>{rating.score}</strong></span>
       <span className="store-count">{rating.countLabel} {rating.noun}</span>
     </p>
   )

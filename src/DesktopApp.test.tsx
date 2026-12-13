@@ -417,14 +417,15 @@ describe('Happy Desktop landing page', () => {
     expect(window.location.search).toBe('')
   })
 
-  it('ends on Get Happy: the downloads, or a live demo in Cal.com\'s modal, where else to find us, then a meme', () => {
+  it('ends on Get Happy and its downloads, then a live walkthrough: the meme, Cal.com\'s modal, and where else to find us', () => {
     const { container } = render(<DesktopApp />)
     const closing = container.querySelector('.one-cta')!
 
     expect([...closing.children].map((child) => child.className || child.tagName)).toEqual([
-      'H2', 'one-download-actions', 'one-cta-or', 'one-cta-demo', 'one-cta-talk', 'one-cta-meme',
+      'H2', 'one-download-actions', 'one-cta-second', 'one-cta-meme', 'one-cta-demo', 'one-cta-talk',
     ])
-    expect(closing.querySelector('.one-cta-or')?.textContent).toBe('or')
+    expect([...closing.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual(['Get Happy', 'Or book a live walkthrough with us'])
+    expect(closing.querySelector('.one-download-actions')?.textContent).not.toMatch(/brew/i)
     const demo = closing.querySelector<HTMLElement>('.one-cta-demo a')!
     expect(demo.getAttribute('role')).toBe('button')
     expect(demo.getAttribute('href')).toBe('https://cal.com/bra1ndump/30min')
@@ -439,7 +440,7 @@ describe('Happy Desktop landing page', () => {
     expect(queued().filter(([name]) => name === 'modal')).toEqual([])
     // The click opens their pop-up over the page; the page itself goes nowhere.
     expect(fireEvent.click(demo)).toBe(false)
-    expect(queued().filter(([name]) => name === 'modal')).toEqual([['modal', { calLink: 'bra1ndump/30min', config: { layout: 'month_view' } }]])
+    expect(queued().filter(([name]) => name === 'modal')).toEqual([['modal', { calLink: 'bra1ndump/30min', config: { layout: 'month_view', 'ui.color-scheme': 'light' } }]])
     expect(queued().filter(([name]) => name === 'on').map(([, options]) => options.action)).toEqual(['bookingSuccessfulV2', 'linkFailed'])
     // Set up once, however often it is opened; a new tab gets Cal.com's own page.
     fireEvent.click(demo)
@@ -454,17 +455,17 @@ describe('Happy Desktop landing page', () => {
     expect([...talk.querySelectorAll('a')].map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['@bra1n_dump', 'https://x.com/bra1n_dump'], ['@Ex3NDR', 'https://x.com/Ex3NDR'], ['Discord', 'https://discord.gg/fX9WBAhyfD'],
     ])
-    expect(closing.textContent).not.toMatch(/founder|Happy Cloud|walkthrough|brew/i)
+    expect(closing.textContent).not.toMatch(/founder|Happy Cloud|MORE MEMES/i)
   })
 
   it('opens on one of the three memes, lazily, its labels as text, and a click shows the next', () => {
     const labels = {
       boyfriend: ['just asking your Happy agent to set itself up', 'you', 'us, trying to give you a live demo'],
       cat: ['YOU SAID SETUP WAS EASY', 'I said easyish'],
-      buttons: ['Get Happy', 'Get a live demo', 'you, right now'],
+      buttons: ['Get Happy', 'Book a live walkthrough', 'you, right now'],
     }
-    // The demo button's words go with the meme showing.
-    const buttons = { boyfriend: 'Fine, show me the live demo', cat: 'Get the easy version: a live demo', buttons: 'You know what I want you to press' }
+    // The button's words go with the meme showing, and always say what it books.
+    const buttons = { boyfriend: 'Fine, show me the walkthrough', cat: 'Get the easy version: a walkthrough', buttons: 'You know what I want you to press' }
     const order = Object.keys(labels) as (keyof typeof labels)[]
     const { container } = render(<DesktopApp />)
     const meme = container.querySelector<HTMLElement>('.one-cta-meme')!
@@ -475,7 +476,7 @@ describe('Happy Desktop landing page', () => {
       expect(meme.dataset.meme).toBe(which)
       const demo = container.querySelector('.one-cta-demo a')!
       expect(demo.textContent).toBe(buttons[which])
-      expect(demo.getAttribute('aria-label')).toBe(which === 'buttons' ? 'You know what I want you to press: get a live demo' : null)
+      expect(demo.getAttribute('aria-label')).toBe(which === 'buttons' ? 'You know what I want you to press: book a live walkthrough' : null)
       expect(picture.getAttribute('loading')).toBe('lazy')
       expect(picture.getAttribute('src')).toBe(`/img/happy-one/cta/${which}.webp`)
       expect(Number(picture.getAttribute('width'))).toBeGreaterThan(0)
@@ -484,11 +485,10 @@ describe('Happy Desktop landing page', () => {
     }
     shows(name)
     for (const file of order) expect(existsSync(`public/img/happy-one/cta/${file}.webp`), file).toBe(true)
-    // The meme is a button, and the line under it says what a click does.
+    // The meme is a button, with no hint beside it.
     const frame = within(meme).getByRole('button')
-    expect(meme.querySelector('#cta-meme-more [data-pointer=\'hover\']')?.textContent).toBe('Click for MORE MEMES (but seriously, schedule a call by clicking above)')
-    expect(meme.querySelector('#cta-meme-more [data-pointer=\'touch\']')?.textContent).toBe('Tap for MORE MEMES (but seriously, schedule a call by tapping above)')
-    expect(frame.getAttribute('aria-describedby')).toBe('cta-meme-more')
+    expect(frame.getAttribute('aria-label')).toMatch(/Show another meme\.$/)
+    expect(meme.querySelector('figcaption')).toBeNull()
     // Each click shows the next, around and back to the first.
     for (let step = 1; step <= order.length; step++) {
       fireEvent.click(frame)

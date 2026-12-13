@@ -116,6 +116,7 @@ h1 em, h2 em { color: #e6522c; font-style: normal; font-weight: 600; }
 .store-button:hover { transform: translateY(-2px); opacity: .92; }
 .store-button svg { width: 100%; height: 100%; }
 .store-rating { align-items: baseline; display: flex; gap: .4rem; margin: 0; padding-left: .1rem; }
+.store-score { display: inline-flex; align-items: baseline; gap: inherit; white-space: nowrap; }
 .store-stars { color: #f3b849; font-size: .82rem; letter-spacing: .04em; }
 .store-rating strong { color: #183f38; font-size: .92rem; }
 .store-count { color: #47645e; font-size: .8rem; }

@@ -248,15 +248,18 @@ down the demo once while the page rests, so that happens before the first scroll
 Its order is the demo, the downloads, the five value rows (subscriptions,
 multiplayer, F1 Fast Mobile, open source, end-to-end encryption), "Don't trust our words. Trust
 the code." with a copyable prompt, the close (`src/ClosingCta.tsx`), and the footer.
-The close is one fixed layout, in Kirill's order,
-its parts well apart: "Get Happy" over the hero's download block as it is there, badges,
-store ratings and the platforms row with All Releases, less the Homebrew command; "or"
-between two hairlines; the live demo, the page's one filled button; a quiet
-row of Kirill's and Steve's Twitter and the Discord; and a meme last. The row sits in the
-room between the button and the meme and adds none: 80px from button to meme, 56px on
-phones. The footer keeps its statement and drops the links to us, since the row has
-them. The close never says "founder" or pitches Happy Cloud again, and it stays that
-short: no heading but "Get Happy", no paragraph.
+The close is one fixed layout, in Kirill's order: "Get Happy" over the hero's download
+block as it is there, badges, store ratings and the platforms row with All Releases, less
+the Homebrew command; then a second heading in the same format, "Or book a live walkthrough
+with us"; the meme; the walkthrough button, the page's one filled button; and a quiet row
+of Kirill's and Steve's Twitter and the Discord right under it, adding no room around the
+meme. The footer keeps its statement and drops the links to us, since the row has them.
+The close never says "founder" or pitches Happy Cloud again, and it stays that short: the
+two headings, no paragraph.
+
+A store rating keeps its stars and score on one line (`.store-score`); only the review
+count may wrap under them, and at the site's sizes it never does on common widths. Its
+width is capped at the badge's slot so neighbouring ratings never overlap.
 
 The demo button opens Cal.com's own pop-up, their "Pop up via element click" embed: the
 booking page in Cal.com's modal over ours, with their loader, close button and scroll
@@ -265,18 +268,21 @@ embed.js with the page; ours asks for it when the pointer, focus or a finger rea
 button, and the click calls their `modal` instruction, which is what their
 `data-cal-link` click handler calls. So nothing of Cal.com's loads with the page. A new
 tab, or no scripts, gets Cal.com's own page. Don't put `data-cal-link` on the button as
-well: their handler would open a second modal.
+well: their handler would open a second modal. The modal passes `ui.color-scheme` from the
+system: Cal.com follows the page only when its `color-scheme` is exactly light or dark, and
+ours is `light dark`, which left a white strip under a dark calendar. Its page is as wide
+as the site's content column, 47.5rem (`cal-modal-box > iframe` in `happy-home.css`).
 
 The memes (`MEMES`) are real, well-known formats with our labels set as text over the
 picture, never AI-generated images. A visit opens on one at random, picked after
 hydration, while the served page has the first; a click on the meme shows the next,
-fetched as the pointer arrives and shown once decoded. Hovering it shows a faint line
-under it, out of the flow: "Click for MORE MEMES (but seriously, schedule a call by
-clicking above)"; where nothing hovers it always shows, and says tap. Each is a lazy
+fetched as the pointer arrives and shown once decoded, with no hint beside it (Kirill
+had the "MORE MEMES" line removed). Each is a lazy
 WebP under 40KB in `public/img/happy-one/cta/`, so nothing of the close loads with the
-first screen. The demo button's words go with the meme showing (`button` in `MEMES`):
-"Fine, show me the live demo", "Get the easy version: a live demo", and Kirill's "You
-know what I want you to press" under the two buttons; the served page has the first.
+first screen. The button's words go with the meme showing (`button` in `MEMES`), and
+the heading above says what it books: "Fine, show me the walkthrough", "Get the easy
+version: a walkthrough", and Kirill's "You know what I want you to press" under the two
+buttons, whose second reads "Book a live walkthrough"; the served page has the first.
 The phone row has no store badges: they are in the hero and the close.
 Beside the close the bottom left corner's colour runs up the left edge, 2.2 times as
 high as it is wide (`tall` in `HOME_SURFACE`, and in its still): Kirill found the close

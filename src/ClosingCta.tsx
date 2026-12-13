@@ -90,7 +90,7 @@ type Meme = {
 const MEMES: readonly (Meme & { show: string })[] = [
   {
     name: 'boyfriend', file: '/img/happy-one/cta/boyfriend.webp', width: 1120, height: 747, show: '35rem',
-    button: 'Fine, show me the live demo',
+    button: 'Fine, show me the walkthrough',
     alt: 'The distracted boyfriend meme. You turn to look at “just asking your Happy agent to set itself up”, while we are left behind, trying to give you a live demo.',
     captions: [
       { text: 'just asking your Happy agent to set itself up', left: 9, top: 63, width: 38, size: 3.5 },
@@ -100,7 +100,7 @@ const MEMES: readonly (Meme & { show: string })[] = [
   },
   {
     name: 'cat', file: '/img/happy-one/cta/cat.webp', width: 680, height: 438, show: '35rem',
-    button: 'Get the easy version: a live demo',
+    button: 'Get the easy version: a walkthrough',
     alt: 'The woman yelling at a cat meme. She shouts “You said setup was easy”; the cat at the dinner table answers “I said easyish”.',
     captions: [
       { text: 'YOU SAID SETUP WAS EASY', left: 3, top: 3, width: 44, size: 5.2, ink: 'black' },
@@ -110,10 +110,10 @@ const MEMES: readonly (Meme & { show: string })[] = [
   {
     name: 'buttons', file: '/img/happy-one/cta/buttons.webp', width: 600, height: 908, show: '21rem',
     button: 'You know what I want you to press',
-    alt: 'The two buttons meme. One button says “Get Happy”, the other “Get a live demo”; you, right now, sweat over which to press.',
+    alt: 'The two buttons meme. One button says “Get Happy”, the other “Book a live walkthrough”; you, right now, sweat over which to press.',
     captions: [
       { text: 'Get Happy', left: 11.5, top: 11.8, width: 26, size: 4.2, ink: 'black', turn: -10 },
-      { text: 'Get a live demo', left: 44.8, top: 8.2, width: 26, size: 4.2, ink: 'black', turn: -9 },
+      { text: 'Book a live walkthrough', left: 45, top: 7.9, width: 25, size: 3.5, ink: 'black', turn: -9 },
       { text: 'you, right now', left: 10, top: 87, width: 80, size: 7 },
     ],
   },
@@ -134,9 +134,9 @@ function Mark({ path }: { path: string }) {
 
 /**
  * The homepage's close, in one fixed layout: "Get Happy" over the downloads as the hero has them,
- * less Homebrew; "or"; the live demo, one button that opens Cal.com's booking modal over the page
- * (without scripts, and in a new tab, a plain link to Cal.com); where else to find us; and a meme
- * last, which a click swaps for the next.
+ * less Homebrew; then "Or book a live walkthrough with us", a meme (a click swaps it for the next),
+ * the button whose words go with the meme, which opens Cal.com's booking modal over the page
+ * (without scripts, and in a new tab, a plain link to Cal.com), and where else to find us.
  */
 export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<DownloadOptionsProps, 'macArchitecture' | 'onMacArchitectureChange'>) {
   const section = useRef<HTMLElement>(null)
@@ -184,7 +184,11 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
     event.preventDefault()
     demoMeme = meme.name
     track('demo_open', { meme: meme.name, meme_seen: seen.current.has(meme.name) })
-    demoEmbed()('modal', { calLink: DEMO_CAL_LINK, config: { layout: 'month_view' } })
+    // Cal.com follows a page's color-scheme only when it is light or dark alone, and ours is both. Told
+    // the scheme showing, the booking page matches it, and the browser draws no opaque canvas behind
+    // it: in dark mode a white strip showed under the calendar.
+    const scheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    demoEmbed()('modal', { calLink: DEMO_CAL_LINK, config: { layout: 'month_view', 'ui.color-scheme': scheme } })
   }
 
   /** The next meme's picture, fetched as the pointer arrives, so the click swaps it at once. */
@@ -205,11 +209,22 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
       <h2 id="talk-heading">Get Happy</h2>
       <DownloadOptions id="download-again" analyticsLocation="download-again" homebrew={false}
         macArchitecture={macArchitecture} onMacArchitectureChange={onMacArchitectureChange} />
-      <p className="one-cta-or"><span>or</span></p>
+      <h2 id="cta-walkthrough" className="one-cta-second">Or book a live walkthrough with us</h2>
+      <figure className="one-cta-meme" data-meme={meme.name} style={{ '--meme-width': meme.show } as CSSProperties}>
+        <button ref={frame} type="button" className="one-cta-meme-frame" aria-label={`${meme.alt} Show another meme.`}
+          onPointerEnter={warm} onFocus={warm} onTouchStart={warm} onClick={more}>
+          <img key={meme.name} src={meme.file} width={meme.width} height={meme.height} loading="lazy" decoding="async" alt={meme.alt} />
+          {meme.captions.map(({ text, left, top, width, size, ink, turn }) => (
+            <span key={text} aria-hidden="true" data-ink={ink} style={{
+              left: `${left}%`, top: `${top}%`, width: `${width}%`, fontSize: `${size}cqw`, rotate: turn ? `${turn}deg` : undefined,
+            }}>{text}</span>
+          ))}
+        </button>
+      </figure>
       <p className="one-cta-demo">
-        {/* The words go with the meme showing; a line that does not say "live demo" has it added for whoever cannot see the meme. */}
+        {/* The words go with the meme showing; a line that does not say "walkthrough" has it added for whoever cannot see the meme. */}
         <a href={CAL_PAGE} target="_blank" rel="noopener noreferrer" role="button" aria-haspopup="dialog"
-          aria-label={/live demo/i.test(meme.button) ? undefined : `${meme.button}: get a live demo`}
+          aria-label={/walkthrough/i.test(meme.button) ? undefined : `${meme.button}: book a live walkthrough`}
           onPointerEnter={reach} onFocus={reach} onTouchStart={reach} onClick={book}>
           {meme.button}
         </a>
@@ -224,22 +239,6 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
         ))}
         <li><a href={HAPPY_DISCORD} target="_blank" rel="noopener noreferrer"><Mark path={DISCORD_MARK} />Discord</a></li>
       </ul>
-      <figure className="one-cta-meme" data-meme={meme.name} style={{ '--meme-width': meme.show } as CSSProperties}>
-        <button ref={frame} type="button" className="one-cta-meme-frame" aria-describedby="cta-meme-more"
-          onPointerEnter={warm} onFocus={warm} onTouchStart={warm} onClick={more}>
-          <img key={meme.name} src={meme.file} width={meme.width} height={meme.height} loading="lazy" decoding="async" alt={meme.alt} />
-          {meme.captions.map(({ text, left, top, width, size, ink, turn }) => (
-            <span key={text} aria-hidden="true" data-ink={ink} style={{
-              left: `${left}%`, top: `${top}%`, width: `${width}%`, fontSize: `${size}cqw`, rotate: turn ? `${turn}deg` : undefined,
-            }}>{text}</span>
-          ))}
-        </button>
-        {/* Faint, under the meme, when the pointer is on it; where nothing hovers, always. */}
-        <figcaption id="cta-meme-more" className="one-cta-meme-more">
-          <span data-pointer="hover">Click for MORE MEMES (but seriously, schedule a call by clicking above)</span>
-          <span data-pointer="touch">Tap for MORE MEMES (but seriously, schedule a call by tapping above)</span>
-        </figcaption>
-      </figure>
     </section>
   )
 }

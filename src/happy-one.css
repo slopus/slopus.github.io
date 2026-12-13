@@ -43,9 +43,11 @@ html[data-desktop-platform='linux'] .one-download-actions[data-platform='desktop
 .one-mobile-downloads { flex-flow: row wrap; justify-content: center; align-items: flex-start; }
 .one-store-download { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
 /* One quiet line, like the README's rating badges: stars, score, and count share one
-   type size, about a quarter of the 46px badge, and never under 11px. */
-.one-store-download .store-rating { justify-content: center; gap: .3rem; padding-left: 0; font-size: 11.5px; line-height: 1.3; }
-.one-store-download .store-rating > * { font: inherit; }
+   type size, about a quarter of the 46px badge, and never under 11px. Where the line does not fit,
+   the count goes under the stars and score, never into the next badge's line. */
+.one-store-download .store-rating { flex-wrap: wrap; justify-content: center; gap: 0 .3rem; padding-left: 0; font-size: 11.5px; line-height: 1.3; }
+.one-store-download .store-rating :is(span, strong) { font: inherit; }
+.one-store-download .store-count { white-space: nowrap; }
 .one-store-download .store-stars { color: #d4a72c; letter-spacing: .03em; }
 .one-store-download .store-rating strong { color: #183f38; font-weight: 600; }
 /* Same height as the Homebrew strip beside them. */
@@ -61,7 +63,10 @@ html[data-desktop-platform='linux'] .one-download-actions[data-platform='desktop
    and both ratings share a baseline. */
 @media (min-width: 701px) {
   .one-download-row :is(.one-primary-download, .one-store-download) { width: var(--store-badge-w); gap: 6px; }
-  .one-download-row :is(.one-mac-architecture, .store-rating) { height: 20px; font-size: 11.5px; line-height: 20px; white-space: nowrap; }
+  .one-download-row :is(.one-mac-architecture, .store-rating) { min-height: 20px; font-size: 11.5px; line-height: 20px; white-space: nowrap; }
+  /* The ratings may overhang their badge into the gap, by less than half of it each, so two
+     neighbours never meet; past that the count goes to a second line. */
+  .one-download-row .store-rating { width: max-content; max-width: calc(var(--store-badge-w) + var(--one-badge-gap) - 12px); }
 }
 .one-download-actions .one-desktop-button { display: block; padding: 0; border: 0; background: #000; cursor: pointer; }
 .one-desktop-button > picture { display: contents; }

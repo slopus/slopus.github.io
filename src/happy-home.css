@@ -158,14 +158,13 @@
 .one-team-intro + .one-feature { border-top: 0; padding-top: 1.4rem; }
 
 /* The close, on the same rail, each part well apart from the next: Get Happy over the badges and
-   the platforms row, "or" between two hairlines, the live demo as the page's one filled button,
-   and the meme last. */
+   the platforms row; then, in the same type, "Or book a live walkthrough with us" over the meme,
+   the walkthrough as the page's one filled button, and where else to find us. */
 .one-cta { width: min(47.5rem, calc(100% - 64px)); margin: 0 auto; padding-block: 5rem 5.5rem; text-align: center; }
-.happy-home .one-cta h2 { margin: 0 0 2rem; font-size: clamp(2.2rem, 3.8vw, 3rem); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+.happy-home .one-cta h2 { margin: 0 0 2rem; text-wrap: balance; font-size: clamp(2.2rem, 3.8vw, 3rem); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
 .one-cta > .one-download-actions { margin-top: 0; padding-block: 0; }
-.one-cta-or { display: flex; align-items: center; gap: 1.25rem; width: min(100%, 26rem); margin: 3.25rem auto; color: var(--home-ink-2); font-size: 1.05rem; line-height: 1; }
-.one-cta-or::before, .one-cta-or::after { content: ''; flex: 1; height: 1px; background: var(--home-line); }
-.one-cta-demo { margin: 0; }
+.happy-home .one-cta h2.one-cta-second { margin-top: 5rem; }
+.one-cta-demo { margin: 2.25rem 0 0; }
 .one-cta-demo a { display: inline-flex; align-items: center; justify-content: center; min-height: 60px; padding: .6rem 2.4rem; border-radius: 999px; color: var(--grain-back); background: var(--home-ink); font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; cursor: pointer; box-shadow: 0 14px 30px -14px var(--home-shadow); transition: transform .2s ease, box-shadow .2s ease; }
 .one-cta-demo a:hover { transform: translateY(-1px); box-shadow: 0 18px 34px -14px var(--home-shadow); }
 .one-cta-demo a:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 3px; }
@@ -177,22 +176,17 @@
 .one-cta-talk a:hover { color: var(--home-ink); text-decoration-color: currentColor; }
 .one-cta-talk a:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 2px; border-radius: 4px; }
 .one-cta-talk svg { flex: none; opacity: .75; }
-/* The meme: a button that shows the next one. Its labels are text over the picture, sized by its
-   width. The line under it is out of the flow, in the section's own bottom padding. */
-.one-cta-meme { position: relative; width: min(100%, var(--meme-width, 35rem)); margin: 2rem auto 0; }
+/* The meme: a button that shows the next one. Its labels are text over the picture, sized by its width. */
+.one-cta-meme { position: relative; width: min(100%, var(--meme-width, 35rem)); margin: 0 auto; }
 .one-cta-meme-frame { position: relative; display: block; container-type: inline-size; width: 100%; padding: 0; border: 0; border-radius: 16px; overflow: hidden; font: inherit; background: #fff; box-shadow: 0 24px 48px -24px var(--home-shadow); cursor: pointer; }
 .one-cta-meme-frame:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 3px; }
 .one-cta-meme img { display: block; width: 100%; height: auto; }
 .one-cta-meme-frame > span { position: absolute; color: #fff; font-weight: 700; line-height: 1.08; text-align: center; text-wrap: balance; text-shadow: 0 0 .1em #000, 0 0 .22em #000, 0 .05em .3em rgb(0 0 0 / .8); }
 .one-cta-meme-frame > span[data-ink='black'] { color: #111; text-shadow: none; }
-.one-cta-meme-more { position: absolute; top: 100%; left: 50%; width: max-content; max-width: min(100vw - 32px, 40rem); margin-top: .8rem; translate: -50% 0; color: var(--home-ink-2); font-size: .85rem; line-height: 1.35; text-wrap: balance; opacity: 0; transition: opacity .2s ease; pointer-events: none; }
-.one-cta-meme:hover .one-cta-meme-more, .one-cta-meme:focus-within .one-cta-meme-more { opacity: .6; }
-.one-cta-meme-more [data-pointer='touch'] { display: none; }
-@media (hover: none) {
-  .one-cta-meme-more { opacity: .6; }
-  .one-cta-meme-more [data-pointer='hover'] { display: none; }
-  .one-cta-meme-more [data-pointer='touch'] { display: inline; }
-}
+
+/* Cal.com's booking modal (their <cal-modal-box>, in the page's body): its page as wide as the
+   site's content column rather than the whole window. Cal.com sets the frame's width inline. */
+cal-modal-box > iframe { display: block; width: min(100vw - 32px, 47.5rem) !important; margin-inline: auto; }
 
 @media (max-width: 760px) {
   .happy-home .one-hero { --hero-h1: clamp(1.9rem, 8.6vw, 2.4rem); }
@@ -218,13 +212,13 @@
   .one-team-intro + .one-feature { padding-top: 1.5rem; }
   .one-cta { width: calc(100% - 32px); padding-block: 3.5rem 4rem; }
   .happy-home .one-cta h2 { margin-bottom: 1.75rem; font-size: 2.2rem; }
-  .one-cta-or { margin-block: 2.5rem; }
   .one-cta-demo a { min-height: 56px; padding-inline: 1.75rem; font-size: 1.15rem; }
   .one-cta-talk { gap: 0 1.1rem; margin-top: 1rem; font-size: .9rem; }
-  .one-cta-meme { margin-top: 1rem; }
+  .happy-home .one-cta h2.one-cta-second { margin-top: 3.75rem; }
+  .one-cta-demo { margin-top: 1.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .one-cta-demo a, .one-cta-talk a, .one-cta-meme-more { transition: none; }
+  .one-cta-demo a, .one-cta-talk a { transition: none; }
   .one-cta-demo a:hover { transform: none; }
 }
