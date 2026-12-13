@@ -159,6 +159,7 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
   const calendar = useRef<HTMLDivElement>(null)
   /** Cal.com's booking page has drawn in the dialog: until then the dialog shows it loading. */
   const [calReady, setCalReady] = useState(false)
+  const calPlaced = useRef(false)
   const meme = MEMES[(first + steps) % MEMES.length]
   const next = MEMES[(first + steps + 1) % MEMES.length]
 
@@ -191,21 +192,27 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
 
   /** A visitor reaching for the button: Cal.com's script starts loading before the click. */
   const reach = () => { demoEmbed() }
+  /**
+   * The booking page put in the dialog, once, and kept, so opening it again shows it at once. A
+   * press does it, so the page loads while the button is held; the click only shows the dialog.
+   */
+  const prepare = () => {
+    const element = calendar.current
+    if (!element || calPlaced.current) return
+    calPlaced.current = true
+    const embed = demoEmbed()
+    embed('on', { action: 'linkReady', callback: () => setCalReady(true) })
+    const scheme = demoScheme()
+    embed('inline', { elementOrSelector: element, calLink: DEMO_CAL_LINK, config: { layout: 'month_view', theme: scheme, 'ui.color-scheme': scheme } })
+  }
   const book = (event: MouseEvent<HTMLAnchorElement>) => {
     // A new tab or window gets Cal.com's own page.
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     demoMeme = meme.name
     track('demo_open', { meme: meme.name, meme_seen: seen.current.has(meme.name) })
-    const element = calendar.current
-    if (!dialog.current || !element) return
-    // The booking page is put in once and kept: opening the dialog again shows it at once.
-    if (!element.childElementCount) {
-      const embed = demoEmbed()
-      embed('on', { action: 'linkReady', callback: () => setCalReady(true) })
-      const scheme = demoScheme()
-      embed('inline', { elementOrSelector: element, calLink: DEMO_CAL_LINK, config: { layout: 'month_view', theme: scheme, 'ui.color-scheme': scheme } })
-    }
+    prepare()
+    if (!dialog.current) return
     dialog.current.showModal()
   }
   /** A click on the backdrop, outside the dialog's box, closes it. */
@@ -248,7 +255,7 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
         {/* The words go with the meme showing; a line that does not say "walkthrough" has it added for whoever cannot see the meme. */}
         <a href={CAL_PAGE} target="_blank" rel="noopener noreferrer" role="button" aria-haspopup="dialog"
           aria-label={/walkthrough/i.test(meme.button) ? undefined : `${meme.button}: book a live walkthrough`}
-          onPointerEnter={reach} onFocus={reach} onTouchStart={reach} onClick={book}>
+          onPointerEnter={reach} onFocus={reach} onTouchStart={reach} onPointerDown={prepare} onClick={book}>
           {meme.button}
         </a>
       </p>

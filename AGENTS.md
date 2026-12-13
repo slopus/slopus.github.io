@@ -268,7 +268,8 @@ own pop-up replaced: it squeezed the booking page into its narrow mobile layout 
 squares. The dialog is 1080px wide, so the page shows its three columns, and on phones it is a
 sheet from the bottom. Its colours (`cssVarsPerTheme`) are the dialog's, with the page's ink as
 the brand. embed.js is asked for when the pointer, focus or a finger reaches the button; the
-booking page is put in on the first click and kept, so reopening is instant. A new tab, or no
+booking page is put in on the first press (pointer down, or the click from a keyboard) and kept,
+so it loads while the button is held and reopening is instant; the click only shows the dialog. A new tab, or no
 scripts, gets Cal.com's own page. Never add `data-cal-link` to the button: their handler would
 open their pop-up as well. Cal.com is told the scheme showing (`theme`, `ui.color-scheme`) and
 the dialog sets the same `color-scheme`: ours is `light dark`, which once left a white strip
