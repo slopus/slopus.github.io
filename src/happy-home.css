@@ -188,13 +188,10 @@
 .one-cta-meme-frame > span { position: absolute; color: #fff; font-weight: 700; line-height: 1.08; text-align: center; text-wrap: balance; text-shadow: 0 0 .1em #000, 0 0 .22em #000, 0 .05em .3em rgb(0 0 0 / .8); }
 .one-cta-meme-frame > span[data-ink='black'] { color: #111; text-shadow: none; }
 
-/* The demo button, clicked before Cal.com's booking page has loaded: a spinner in place of its
-   words, the button keeping its size, until the modal opens. */
-.one-cta-demo a { position: relative; }
-.one-cta-demo a[aria-busy='true'] { color: transparent; cursor: progress; }
-.one-cta-demo a[aria-busy='true']::after { content: ''; position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2.5px solid color-mix(in srgb, var(--grain-back) 30%, transparent); border-top-color: var(--grain-back); border-radius: 50%; animation: demo-spin .7s linear infinite; }
-@keyframes demo-spin { to { transform: rotate(1turn); } }
-@media (prefers-reduced-motion: reduce) { .one-cta-demo a[aria-busy='true']::after { animation-duration: 1.6s; } }
+/* Cal.com's booking modal (their <cal-modal-box>, in the page's body): its page about as wide as the
+   site's content column, the narrowest at which their calendar keeps its three columns, rather than
+   the whole window. Cal.com sets the frame's width inline. */
+cal-modal-box > iframe { display: block; width: min(100vw - 32px, 49rem) !important; margin-inline: auto; }
 
 @media (max-width: 760px) {
   .happy-home .one-hero { --hero-h1: clamp(1.9rem, 8.6vw, 2.4rem); }

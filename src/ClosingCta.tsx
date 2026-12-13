@@ -48,10 +48,17 @@ function cal(): CalApi {
 /** The meme on the page when the calendar was last opened: a booking is counted under it. */
 let demoMeme = ''
 
-/** Cal.com's booking page has loaded (prerendered, hidden): opening the modal now shows it at once. */
-let demoReady = false
-/** Clicks waiting for the booking page to load, each opening the modal when it has. */
-const demoWaiting = new Set<() => void>()
+/**
+ * The booking page, in the scheme showing. Cal.com follows a page's color-scheme only when it is
+ * light or dark alone, and ours is both; told, the page matches, and the browser draws no opaque
+ * canvas behind it (in dark mode a white band showed around the calendar). It goes in the link, not
+ * the modal's config, so the prerendered page already has it: a config that differs from the
+ * prerender's makes Cal.com reconnect.
+ */
+function demoLink() {
+  const scheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return `${DEMO_CAL_LINK}?layout=month_view&ui.color-scheme=${scheme}`
+}
 
 /**
  * The demo's own Cal.com embed, set up once: their pop-up, the booking page in Cal.com's modal over
@@ -65,29 +72,12 @@ function demoEmbed(): CalApi {
     api('init', CAL_NAMESPACE, { origin: CAL_ORIGIN })
     const embed = api.ns![CAL_NAMESPACE]
     embed('ui', { hideEventTypeDetails: false, layout: 'month_view' })
-    embed('on', { action: 'linkReady', callback: () => {
-      demoReady = true
-      for (const open of demoWaiting) open()
-      demoWaiting.clear()
-    } })
     embed('on', { action: 'bookingSuccessfulV2', callback: () => track('demo_booked', { meme: demoMeme }) })
     embed('on', { action: 'linkFailed', callback: () => track('demo_failed', {}) })
-    embed('preload', { calLink: DEMO_CAL_LINK, type: 'modal', options: { prerenderIframe: true } })
+    embed('preload', { calLink: demoLink(), type: 'modal', options: { prerenderIframe: true } })
   }
   return api.ns![CAL_NAMESPACE]
 }
-
-/** Opens Cal.com's modal: the prerendered booking page when it has loaded, otherwise with their loader. */
-function demoOpen() {
-  // Cal.com follows a page's color-scheme only when it is light or dark alone, and ours is both. Told
-  // the scheme showing, the booking page matches it, and the browser draws no opaque canvas behind
-  // it: in dark mode a white strip showed under the calendar.
-  const scheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-  demoEmbed()('modal', { calLink: DEMO_CAL_LINK, config: { layout: 'month_view', 'ui.color-scheme': scheme } })
-}
-
-/** How long a click waits for the booking page before opening the modal with Cal.com's loader. */
-const DEMO_WAIT_MS = 6000
 
 type Caption = {
   text: string
@@ -170,8 +160,6 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
   // Picked after hydration: the picture is lazy and far below the first screen, so the served one is not fetched first.
   const first = useSyncExternalStore(noSubscription, pickMeme, () => 0)
   const [steps, setSteps] = useState(0)
-  /** Clicked before the booking page had loaded: the button spins until it has. */
-  const [booking, setBooking] = useState(false)
   const meme = MEMES[(first + steps) % MEMES.length]
   const next = MEMES[(first + steps + 1) % MEMES.length]
 
@@ -225,19 +213,9 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
     event.preventDefault()
     demoMeme = meme.name
     track('demo_open', { meme: meme.name, meme_seen: seen.current.has(meme.name) })
-    demoEmbed()
-    if (demoReady) return demoOpen()
-    if (booking) return
-    // Not loaded yet: the button spins, and the modal opens with the booking page in it.
-    setBooking(true)
-    const open = () => {
-      window.clearTimeout(timeout)
-      demoWaiting.delete(open)
-      setBooking(false)
-      demoOpen()
-    }
-    const timeout = window.setTimeout(open, DEMO_WAIT_MS)
-    demoWaiting.add(open)
+    // Opened at once: the prerendered page if it is there, otherwise Cal.com's loader until it is.
+    // Their linkReady never comes for a prerendered page, so a click that waited for it waited 6s.
+    demoEmbed()('modal', { calLink: demoLink() })
   }
 
   /** The next meme's picture, fetched as the pointer arrives, so the click swaps it at once. */
@@ -275,7 +253,7 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
         {/* The words go with the meme showing; a line that does not say "walkthrough" has it added for whoever cannot see the meme. */}
         <a href={CAL_PAGE} target="_blank" rel="noopener noreferrer" role="button" aria-haspopup="dialog"
           aria-label={/walkthrough/i.test(meme.button) ? undefined : `${meme.button}: book a live walkthrough`}
-          aria-busy={booking || undefined} onPointerEnter={reach} onFocus={reach} onTouchStart={reach} onClick={book}>
+          onPointerEnter={reach} onFocus={reach} onTouchStart={reach} onClick={book}>
           {meme.button}
         </a>
       </p>

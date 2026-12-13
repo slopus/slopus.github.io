@@ -263,20 +263,23 @@ count may wrap under them, and at the site's sizes it never does on common width
 width is capped at the badge's slot so neighbouring ratings never overlap.
 
 The demo button opens Cal.com's own pop-up, their "Pop up via element click" embed: the
-booking page in Cal.com's modal over ours, at their own size, with their close button and
-scroll lock (`DEMO_CAL_LINK`, namespace `demo`, in `src/ClosingCta.tsx`). Kirill wants no card
-of ours around it (one nested Cal.com's page in our own box and he had it removed), and no
-narrower width: squeezed to the content column, the page fell into its phone layout of huge
-date squares. It is loaded ahead, at Kirill's request: once the page has loaded, while the
+booking page in Cal.com's modal over ours, with their close button and scroll lock
+(`DEMO_CAL_LINK`, namespace `demo`, in `src/ClosingCta.tsx`). Kirill wants no card of ours
+around it (one nested Cal.com's page in our own box and he had it removed). Its frame is 49rem
+wide (`cal-modal-box > iframe` in `happy-home.css`), about the content column: Kirill wants it
+no wider, and at 47.5rem, under Cal.com's 768px breakpoint, the page fell into its phone layout of
+huge date squares; at 49rem it keeps its three columns. Left at the window's width, the frame
+showed the page's own background as a full-width band. It is loaded ahead, at Kirill's request: once the page has loaded, while the
 browser is idle (not on Save-Data or 2G, where it waits for the pointer, focus or a finger to
 reach the button), embed.js comes in and their `preload` prerenders the modal hidden, so a
-click shows it at once. A click before it has loaded spins the button in place of its words,
-keeping its size, and opens the modal when their `linkReady` comes, or with their loader
-after six seconds. A new tab, or no scripts, gets Cal.com's own page. Don't put
-`data-cal-link` on the button as well: their handler would open a second modal. The modal
-passes `ui.color-scheme` from the system: Cal.com follows the page only when its
-`color-scheme` is exactly light or dark, and ours is `light dark`, which left a white strip
-under a dark calendar.
+click shows it at once. A click always opens the modal at once, with their loader if the page
+is still loading: their `linkReady` never comes for a prerendered page, so a button that waited
+for it spun for its whole timeout. A new tab, or no scripts, gets Cal.com's own page. Don't put
+`data-cal-link` on the button as well: their handler would open a second modal. The link
+carries `ui.color-scheme` from the system (`demoLink`), in the prerender and the click alike:
+Cal.com follows the page only when its `color-scheme` is exactly light or dark, and ours is
+`light dark`, which left a white band behind a dark calendar. In the modal's config instead, it
+would differ from the prerender's and make Cal.com reconnect.
 
 The memes (`MEMES`) are real, well-known formats with our labels set as text over the
 picture, never AI-generated images. A visit opens on one at random, picked after

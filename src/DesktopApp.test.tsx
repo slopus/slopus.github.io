@@ -437,20 +437,18 @@ describe('Happy Desktop landing page', () => {
     expect(document.querySelectorAll('script[src="https://app.cal.com/embed/embed.js"]')).toHaveLength(1)
     type Queued = [string, { action?: string; callback?: () => void; calLink?: string; type?: string; options?: object; config?: object }]
     const queued = () => window.Cal!.ns!.demo.q as Queued[]
-    expect(queued().map(([name]) => name)).toEqual(['init', 'ui', 'on', 'on', 'on', 'preload'])
-    expect(queued().find(([name]) => name === 'preload')).toEqual(['preload', { calLink: 'bra1ndump/30min', type: 'modal', options: { prerenderIframe: true } }])
+    // Prerendered with the scheme showing in its link, which the modal then opens with, so Cal.com reuses it as it is.
+    const link = 'bra1ndump/30min?layout=month_view&ui.color-scheme=light'
+    expect(queued().map(([name]) => name)).toEqual(['init', 'ui', 'on', 'on', 'preload'])
+    expect(queued().find(([name]) => name === 'preload')).toEqual(['preload', { calLink: link, type: 'modal', options: { prerenderIframe: true } }])
+    expect(queued().filter(([name]) => name === 'on').map(([, options]) => options.action)).toEqual(['bookingSuccessfulV2', 'linkFailed'])
     const modals = () => queued().filter(([name]) => name === 'modal')
-    // Clicked before the booking page has loaded: the button spins, and the modal opens once it has; the page goes nowhere.
+    // A click opens it at once, loaded or not (Cal.com shows its loader until it is); the page goes nowhere.
     expect(fireEvent.click(demo)).toBe(false)
-    expect(demo.getAttribute('aria-busy')).toBe('true')
-    expect(modals()).toEqual([])
-    act(() => { queued().find(([name, options]) => name === 'on' && options.action === 'linkReady')![1].callback!() })
     expect(demo.hasAttribute('aria-busy')).toBe(false)
-    expect(modals()).toEqual([['modal', { calLink: 'bra1ndump/30min', config: { layout: 'month_view', 'ui.color-scheme': 'light' } }]])
-    expect(queued().filter(([name]) => name === 'on').map(([, options]) => options.action)).toEqual(['linkReady', 'bookingSuccessfulV2', 'linkFailed'])
-    // Loaded, a click opens it at once. Set up once, however often it is opened; a new tab gets Cal.com's own page.
+    expect(modals()).toEqual([['modal', { calLink: link }]])
+    // Set up once, however often it is opened; a new tab gets Cal.com's own page.
     fireEvent.click(demo)
-    expect(demo.hasAttribute('aria-busy')).toBe(false)
     expect(modals()).toHaveLength(2)
     expect(queued().filter(([name]) => name === 'init')).toHaveLength(1)
     expect(document.querySelectorAll('script[src="https://app.cal.com/embed/embed.js"]')).toHaveLength(1)
