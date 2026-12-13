@@ -250,8 +250,8 @@ multiplayer, F1 Fast Mobile, open source, end-to-end encryption), "Don't trust o
 the code." with a copyable prompt, the close (`src/ClosingCta.tsx`), and the footer.
 The close is one fixed layout, in Kirill's order: "Get Happy" over the hero's download
 block as it is there, badges, store ratings and the platforms row with All Releases, less
-the Homebrew command; then a second heading in the same format, "Or book a live walkthrough
-with us"; the meme; the walkthrough button, the page's one filled button; and a quiet row
+the Homebrew command; "or" between two hairlines; then a second heading in the same format,
+"Book a live walkthrough with us"; the meme; the walkthrough button, the page's one filled button; and a quiet row
 of Kirill's and Steve's Twitter and the Discord right under it, adding no room around the
 meme. The footer keeps its statement and drops the links to us, since the row has them.
 The close never says "founder" or pitches Happy Cloud again, and it stays that short: the

@@ -422,9 +422,10 @@ describe('Happy Desktop landing page', () => {
     const closing = container.querySelector('.one-cta')!
 
     expect([...closing.children].map((child) => child.className || child.tagName)).toEqual([
-      'H2', 'one-download-actions', 'one-cta-second', 'one-cta-meme', 'one-cta-demo', 'one-cta-talk',
+      'H2', 'one-download-actions', 'one-cta-or', 'one-cta-second', 'one-cta-meme', 'one-cta-demo', 'one-cta-talk',
     ])
-    expect([...closing.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual(['Get Happy', 'Or book a live walkthrough with us'])
+    expect([...closing.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual(['Get Happy', 'Book a live walkthrough with us'])
+    expect(closing.querySelector('.one-cta-or')?.textContent).toBe('or')
     expect(closing.querySelector('.one-download-actions')?.textContent).not.toMatch(/brew/i)
     const demo = closing.querySelector<HTMLElement>('.one-cta-demo a')!
     expect(demo.getAttribute('role')).toBe('button')

@@ -134,7 +134,7 @@ function Mark({ path }: { path: string }) {
 
 /**
  * The homepage's close, in one fixed layout: "Get Happy" over the downloads as the hero has them,
- * less Homebrew; then "Or book a live walkthrough with us", a meme (a click swaps it for the next),
+ * less Homebrew; then "or" between two hairlines, "Book a live walkthrough with us", a meme (a click swaps it for the next),
  * the button whose words go with the meme, which opens Cal.com's booking modal over the page
  * (without scripts, and in a new tab, a plain link to Cal.com), and where else to find us.
  */
@@ -209,7 +209,8 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
       <h2 id="talk-heading">Get Happy</h2>
       <DownloadOptions id="download-again" analyticsLocation="download-again" homebrew={false}
         macArchitecture={macArchitecture} onMacArchitectureChange={onMacArchitectureChange} />
-      <h2 id="cta-walkthrough" className="one-cta-second">Or book a live walkthrough with us</h2>
+      <p className="one-cta-or"><span>or</span></p>
+      <h2 id="cta-walkthrough" className="one-cta-second">Book a live walkthrough with us</h2>
       <figure className="one-cta-meme" data-meme={meme.name} style={{ '--meme-width': meme.show } as CSSProperties}>
         <button ref={frame} type="button" className="one-cta-meme-frame" aria-label={`${meme.alt} Show another meme.`}
           onPointerEnter={warm} onFocus={warm} onTouchStart={warm} onClick={more}>
