@@ -188,47 +188,13 @@
 .one-cta-meme-frame > span { position: absolute; color: #fff; font-weight: 700; line-height: 1.08; text-align: center; text-wrap: balance; text-shadow: 0 0 .1em #000, 0 0 .22em #000, 0 .05em .3em rgb(0 0 0 / .8); }
 .one-cta-meme-frame > span[data-ink='black'] { color: #111; text-shadow: none; }
 
-/* The demo's booking dialog: our own box, with Cal.com's inline booking page in it, wide enough for
-   its three columns (details, month, times). The page under it stays put and does not scroll. */
-html:has(.demo-dialog[open]) { overflow: hidden; }
-.demo-dialog {
-  --demo-panel: #ffffff;
-  width: min(100vw - 32px, 1080px);
-  max-width: none;
-  max-height: min(100dvh - 48px, 820px);
-  padding: 0;
-  border: 1px solid var(--home-line);
-  border-radius: 20px;
-  overflow: hidden;
-  color: var(--home-ink);
-  background: var(--demo-panel);
-  box-shadow: 0 40px 100px -30px #14112e66;
-  color-scheme: light;
-  font-family: 'IBM Plex Sans', 'IBM Plex Sans Fallback', system-ui, sans-serif;
-}
-.demo-dialog[open] { display: flex; flex-direction: column; animation: demo-dialog-in .22s cubic-bezier(.2, .8, .2, 1); }
-.demo-dialog::backdrop { background: rgba(20, 17, 46, .38); backdrop-filter: blur(6px); animation: demo-backdrop-in .22s ease; }
-@media (prefers-color-scheme: dark) {
-  .demo-dialog { --demo-panel: #100e1c; color-scheme: dark; box-shadow: 0 40px 100px -30px #000000cc; }
-  .demo-dialog::backdrop { background: rgba(0, 0, 0, .6); }
-}
-.demo-dialog-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 1rem; padding: 14px 14px 14px 24px; border-bottom: 1px solid var(--home-line); }
-.happy-home .demo-dialog-head h2, .demo-dialog-head h2 { margin: 0; font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; }
-.demo-dialog-close { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px; color: var(--home-ink-2); background: transparent; cursor: pointer; }
-.demo-dialog-close:hover { background: var(--home-surface); color: var(--home-ink); }
-.demo-dialog-close:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 2px; }
-.demo-dialog-body { position: relative; flex: 1; min-height: 480px; overflow-y: auto; overscroll-behavior: contain; }
-.demo-dialog-cal { min-height: 100%; }
-.demo-dialog-cal iframe { display: block; width: 100% !important; }
-.demo-dialog-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; color: var(--home-ink-2); font-size: .95rem; pointer-events: none; transition: opacity .2s ease; }
-.demo-dialog[data-ready] .demo-dialog-loading { opacity: 0; }
-@keyframes demo-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
-@keyframes demo-backdrop-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .demo-dialog[open], .demo-dialog::backdrop { animation: none; } }
-@media (max-width: 760px) {
-  .demo-dialog { width: 100vw; max-height: calc(100dvh - 24px); margin-bottom: 0; border-radius: 20px 20px 0 0; border-bottom: 0; }
-  .demo-dialog-body { min-height: 60dvh; }
-}
+/* The demo button, clicked before Cal.com's booking page has loaded: a spinner in place of its
+   words, the button keeping its size, until the modal opens. */
+.one-cta-demo a { position: relative; }
+.one-cta-demo a[aria-busy='true'] { color: transparent; cursor: progress; }
+.one-cta-demo a[aria-busy='true']::after { content: ''; position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2.5px solid color-mix(in srgb, var(--grain-back) 30%, transparent); border-top-color: var(--grain-back); border-radius: 50%; animation: demo-spin .7s linear infinite; }
+@keyframes demo-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .one-cta-demo a[aria-busy='true']::after { animation-duration: 1.6s; } }
 
 @media (max-width: 760px) {
   .happy-home .one-hero { --hero-h1: clamp(1.9rem, 8.6vw, 2.4rem); }

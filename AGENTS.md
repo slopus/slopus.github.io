@@ -262,18 +262,20 @@ A store rating keeps its stars and score on one line (`.store-score`); only the 
 count may wrap under them, and at the site's sizes it never does on common widths. Its
 width is capped at the badge's slot so neighbouring ratings never overlap.
 
-The demo button opens our own dialog (`.demo-dialog`, a native `<dialog>` in `src/ClosingCta.tsx`,
-styled in `happy-home.css`): a rounded box over a blurred backdrop, a title and a close button,
-and Cal.com's inline booking page in it (`DEMO_CAL_LINK`, namespace `demo`). Kirill had Cal.com's
-own pop-up replaced: it squeezed the booking page into its narrow mobile layout of huge date
-squares. The dialog is 1080px wide, so the page shows its three columns, and on phones it is a
-sheet from the bottom. Its colours (`cssVarsPerTheme`) are the dialog's, with the page's ink as
-the brand. embed.js is asked for when the pointer, focus or a finger reaches the button; the
-booking page is put in on the first press (pointer down, or the click from a keyboard) and kept,
-so it loads while the button is held and reopening is instant; the click only shows the dialog. A new tab, or no
-scripts, gets Cal.com's own page. Never add `data-cal-link` to the button: their handler would
-open their pop-up as well. Cal.com is told the scheme showing (`theme`, `ui.color-scheme`) and
-the dialog sets the same `color-scheme`: ours is `light dark`, which once left a white strip
+The demo button opens Cal.com's own pop-up, their "Pop up via element click" embed: the
+booking page in Cal.com's modal over ours, at their own size, with their close button and
+scroll lock (`DEMO_CAL_LINK`, namespace `demo`, in `src/ClosingCta.tsx`). Kirill wants no card
+of ours around it (one nested Cal.com's page in our own box and he had it removed), and no
+narrower width: squeezed to the content column, the page fell into its phone layout of huge
+date squares. It is loaded ahead, at Kirill's request: once the page has loaded, while the
+browser is idle (not on Save-Data or 2G, where it waits for the pointer, focus or a finger to
+reach the button), embed.js comes in and their `preload` prerenders the modal hidden, so a
+click shows it at once. A click before it has loaded spins the button in place of its words,
+keeping its size, and opens the modal when their `linkReady` comes, or with their loader
+after six seconds. A new tab, or no scripts, gets Cal.com's own page. Don't put
+`data-cal-link` on the button as well: their handler would open a second modal. The modal
+passes `ui.color-scheme` from the system: Cal.com follows the page only when its
+`color-scheme` is exactly light or dark, and ours is `light dark`, which left a white strip
 under a dark calendar.
 
 The memes (`MEMES`) are real, well-known formats with our labels set as text over the
