@@ -58,14 +58,16 @@
   background: var(--grain-back);
 }
 
-/* The header lets the surface through; once the page scrolls under it, it frosts. It stays out of
-   sight until the hero's name has scrolled up past it (data-header-shown, DesktopApp), then shows
-   as on every page; keyboard focus inside it shows it at once, and without scripts it is there.
+/* The header lets the surface through; once the page scrolls under it, it frosts. Docs and the
+   GitHub stars always show; the wordmark stays out of sight until the hero's name has scrolled up
+   past it (data-header-shown, DesktopApp); keyboard focus inside the header shows it at once, and
+   without scripts it is there.
    Wider than a phone it takes no room either, so the hero starts at the top of the screen and
    the recording gets the header's height (--hero-header). */
-.happy-home .site-header-wrap { background: transparent; transition: opacity .25s ease, border-color .2s ease, background-color .2s ease; }
+.happy-home .site-header-wrap { background: transparent; transition: border-color .2s ease, background-color .2s ease; }
+.happy-home .site-header-brand { transition: opacity .25s ease; }
 @media (scripting: enabled) {
-  .happy-home:not([data-header-shown]) .site-header-wrap:not(:focus-within) { opacity: 0; pointer-events: none; }
+  .happy-home:not([data-header-shown]) .site-header-wrap:not(:focus-within) .site-header-brand { opacity: 0; pointer-events: none; }
 }
 @media (scripting: enabled) and (min-width: 701px) {
   .happy-home:not([data-social-preview]) .site-header-wrap { position: fixed; top: 0; right: 0; left: 0; }

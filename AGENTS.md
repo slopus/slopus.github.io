@@ -123,10 +123,11 @@ at every width, Docs, and the GitHub mark with its plain star count (no star gly
 pill). It is 60px tall (52px on phones), pinned while scrolling, and shows a
 hairline only once the page has scrolled. On phones it is `position: fixed` in a slot that
 keeps its room (`.site-header-slot`), not sticky: iOS Safari left a sticky header up to 2px
-off while the page scrolled, and at rest. The homepage keeps it out of sight until the
-hero's "Happy" has scrolled up past it (`usePastHeading` in `src/DesktopApp.tsx`, an
-IntersectionObserver, never a scroll listener), then shows it unchanged; keyboard focus
-inside it shows it at once, and without scripts it is always there. Wider than 700px it is
+off while the page scrolled, and at rest. On the homepage Docs and the stars always
+show (Kirill's call); only the wordmark stays out of sight until the hero's "Happy" has
+scrolled up past it (`usePastHeading` in `src/DesktopApp.tsx`, an IntersectionObserver,
+never a scroll listener); keyboard focus inside the header shows it at once, and without
+scripts it is always there. Wider than 700px it is
 fixed there and takes no room, so "Happy" starts 32px from the top of the screen and the
 demo gets the header's height. Page shells must not use
 `overflow: hidden` (it breaks `position: sticky`); clip horizontally with

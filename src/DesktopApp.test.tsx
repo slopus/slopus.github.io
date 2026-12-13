@@ -417,38 +417,49 @@ describe('Happy Desktop landing page', () => {
     expect(window.location.search).toBe('')
   })
 
-  it('ends on Get Happy and its downloads, then a live walkthrough: the meme, Cal.com\'s modal, and where else to find us', () => {
+  it('ends on Get Happy and its downloads, then a live walkthrough: the meme, our booking dialog, and where else to find us', () => {
+    // jsdom has no showModal.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute('open', '') }
     const { container } = render(<DesktopApp />)
     const closing = container.querySelector('.one-cta')!
 
     expect([...closing.children].map((child) => child.className || child.tagName)).toEqual([
-      'H2', 'one-download-actions', 'one-cta-or', 'one-cta-second', 'one-cta-meme', 'one-cta-demo', 'one-cta-talk',
+      'H2', 'one-download-actions', 'one-cta-or', 'one-cta-second', 'one-cta-meme', 'one-cta-demo', 'demo-dialog', 'one-cta-talk',
     ])
-    expect([...closing.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual(['Get Happy', 'Book a live walkthrough with us'])
+    expect([...closing.querySelectorAll(':scope > h2')].map((heading) => heading.textContent)).toEqual(['Get Happy', 'Book a live walkthrough with us'])
     expect(closing.querySelector('.one-cta-or')?.textContent).toBe('or')
     expect(closing.querySelector('.one-download-actions')?.textContent).not.toMatch(/brew/i)
     const demo = closing.querySelector<HTMLElement>('.one-cta-demo a')!
+    const dialog = closing.querySelector<HTMLDialogElement>('.demo-dialog')!
     expect(demo.getAttribute('role')).toBe('button')
     expect(demo.getAttribute('href')).toBe('https://cal.com/bra1ndump/30min')
+    expect(dialog.open).toBe(false)
     // Nothing of Cal.com's until a visitor reaches for the button.
     expect(document.querySelector('script[src*="cal.com"]')).toBeNull()
     expect(window.Cal).toBeUndefined()
     fireEvent.pointerEnter(demo)
     expect(document.querySelectorAll('script[src="https://app.cal.com/embed/embed.js"]')).toHaveLength(1)
-    type Queued = [string, { action?: string; calLink?: string; config?: object }]
+    type Queued = [string, { action?: string; calLink?: string; elementOrSelector?: Element; config?: object }]
     const queued = () => window.Cal!.ns!.demo.q as Queued[]
     expect(queued().map(([name]) => name)).toEqual(['init', 'ui', 'on', 'on'])
-    expect(queued().filter(([name]) => name === 'modal')).toEqual([])
-    // The click opens their pop-up over the page; the page itself goes nowhere.
+    // A press puts the booking page in the dialog, still closed; the click only opens it, and the page itself goes nowhere.
+    fireEvent.pointerDown(demo)
+    const inline = () => queued().filter(([name]) => name === 'inline')
+    expect(inline()).toEqual([['inline', {
+      elementOrSelector: dialog.querySelector('.demo-dialog-cal'), calLink: 'bra1ndump/30min',
+      config: { layout: 'month_view', theme: 'light', 'ui.color-scheme': 'light' },
+    }]])
+    expect(dialog.open).toBe(false)
     expect(fireEvent.click(demo)).toBe(false)
-    expect(queued().filter(([name]) => name === 'modal')).toEqual([['modal', { calLink: 'bra1ndump/30min', config: { layout: 'month_view', 'ui.color-scheme': 'light' } }]])
-    expect(queued().filter(([name]) => name === 'on').map(([, options]) => options.action)).toEqual(['bookingSuccessfulV2', 'linkFailed'])
+    expect(dialog.open).toBe(true)
+    expect(queued().filter(([name]) => name === 'on').map(([, options]) => options.action)).toEqual(['bookingSuccessfulV2', 'linkFailed', 'linkReady'])
     // Set up once, however often it is opened; a new tab gets Cal.com's own page.
+    fireEvent.pointerDown(demo)
     fireEvent.click(demo)
     expect(queued().filter(([name]) => name === 'init')).toHaveLength(1)
+    expect(inline()).toHaveLength(1)
     expect(document.querySelectorAll('script[src="https://app.cal.com/embed/embed.js"]')).toHaveLength(1)
     expect(fireEvent.click(demo, { metaKey: true })).toBe(true)
-    expect(queued().filter(([name]) => name === 'modal')).toHaveLength(2)
 
     // Kirill, Steve and the Discord, right under the button.
     const talk = closing.querySelector('.one-cta-talk')!
