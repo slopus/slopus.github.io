@@ -24,9 +24,11 @@ const shader = source.slice(source.indexOf('`', source.indexOf('grainGradientFra
 // is alone in its half.
 const SIZE = 512, RATIOS = [2, 3], PAGE = { width: 1400, height: 2048 }
 const CORNERS = { 'top-right': [0, 270, 0, 0], 'bottom-left': [0, 0, 300, 0] }
-// Wider than a phone: the homepage's own corners (HOME_SURFACE.wide.corners), each alone on the
-// page of a 1512×859 window, in a square of 1.8 radii (WIDE_SQUARE), which holds all its grain.
-const WIDE = { page: { width: 1502, height: 3498 }, corners: { 'top-right': [0, 580, 0, 0], 'bottom-left': [0, 0, 500, 0] }, square: 1.8 }
+// Wider than a phone: the homepage's own corners (HOME_SURFACE.wide.corners and .tall), each alone
+// on the page of a 1512×859 window, in a box 1.8 radii across (WIDE_SQUARE) and its blob's `tall`
+// times as high, which holds all its grain.
+const ROUND = [1, 1, 1, 1]
+const WIDE = { page: { width: 1502, height: 3498 }, corners: { 'top-right': [0, 580, 0, 0], 'bottom-left': [0, 0, 500, 0] }, tall: { 'top-right': ROUND, 'bottom-left': [1, 1, 2.2, 1] }, square: 1.8 }
 const PALETTES = {
   light: ['#f4f2ff', '#818cf8', '#c4b5fd', '#93c5fd', '#a78bfa'],
   dark: ['#06050f', '#4338ca', '#7c3aed', '#1d4ed8', '#2a00ff'],
@@ -50,8 +52,9 @@ const TAGS = ['-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 
 // which a still layer cannot follow (5% of pixels off by more than 8 at the loop's far end).
 const H264 = ['-c:v', 'libx264', '-preset', 'veryslow', '-tune', 'grain', '-crf', '30', '-pix_fmt', 'yuv420p', '-g', `${4 * FPS}`, '-movflags', '+faststart']
 
+// CHROMIUM names another browser binary, such as Playwright's headless shell on a Linux without a display.
 const browser = await chromium.launch(process.env.SWIFTSHADER
-  ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }
+  ? { executablePath: process.env.CHROMIUM, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }
   : { channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const page = await browser.newPage()
 await page.evaluate(shader => {
@@ -88,15 +91,15 @@ const run = (args, input) => new Promise((resolve, reject) => {
   child.on('exit', code => code === 0 ? resolve() : reject(new Error(`ffmpeg ${code}`)))
   if (input) input(child.stdin)
 })
-// One frame of a corner alone on a page, in a square of `size` CSS px at `ratio` device px each.
-const draw = async (corner, corners, sheet, size, ratio, palette, time) => Buffer.from(await page.evaluate(([N, uniforms]) => window.draw(N, N, uniforms), [size * ratio, {
-  u_resolution: [size * ratio, size * ratio], u_origin: corner === 'top-right' ? [(sheet.width - size) * ratio, 0] : [0, (sheet.height - size) * ratio],
+// One frame of a corner alone on a page, in a `box` of CSS px at `ratio` device px each.
+const draw = async (corner, corners, tall, sheet, box, ratio, palette, time) => Buffer.from(await page.evaluate(([width, height, uniforms]) => window.draw(width, height, uniforms), [box.width * ratio, box.height * ratio, {
+  u_resolution: [box.width * ratio, box.height * ratio], u_origin: corner === 'top-right' ? [(sheet.width - box.width) * ratio, 0] : [0, (sheet.height - box.height) * ratio],
   u_ratio: [ratio], u_time: [time], u_zone: [1e6, 1, 1e6, 1], u_width: [sheet.width], u_height: [sheet.height], u_sides: [0, 0, 0, 0], u_ends: [0, 0, 0, 0],
-  u_corners: corners, u_shape: [175, 700], u_colorBack: rgb(palette[0]), u_color0: rgb(palette[1]), u_color1: rgb(palette[2]),
+  u_corners: corners, u_tall: tall, u_shape: [175, 700], u_colorBack: rgb(palette[0]), u_color0: rgb(palette[1]), u_color1: rgb(palette[2]),
   u_color2: rgb(palette[3]), u_color3: rgb(palette[4]),
 }]), 'base64')
 // WebGL reads its pixels bottom row first.
-const raw = N => ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${N}x${N}`, '-r', `${FPS}`, '-i', '-']
+const raw = (width, height = width) => ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`, '-r', `${FPS}`, '-i', '-']
 const FLIP = ['-vf', 'vflip']
 const size = file => fs.statSync(path.join(out, file)).size
 fs.mkdirSync(out, { recursive: true })
@@ -105,9 +108,10 @@ for (const [corner, corners] of Object.entries(CORNERS)) {
     const wide = `${corner}-wide-${scheme}`
     // At 2x a pixel is half the size, and takes a coarser quantizer: twice the bytes, not four times.
     if (!only.length || only.includes(wide)) for (const [ratio, suffix, crf] of [[1, '', 34], [2, '-2x', 42]]) {
-      const square = WIDE.square * Math.max(...WIDE.corners[corner])
-      const pixels = await draw(corner, WIDE.corners[corner], WIDE.page, square, ratio, palette, 0)
-      await run([...raw(square * ratio), ...FLIP, '-frames:v', '1', '-c:v', 'libaom-av1', '-still-picture', '1', '-crf', `${crf}`, '-cpu-used', '2', '-pix_fmt', 'yuv420p', ...TAGS,
+      const across = WIDE.square * Math.max(...WIDE.corners[corner])
+      const box = { width: across, height: Math.round(across * Math.max(...WIDE.tall[corner])) }
+      const pixels = await draw(corner, WIDE.corners[corner], WIDE.tall[corner], WIDE.page, box, ratio, palette, 0)
+      await run([...raw(box.width * ratio, box.height * ratio), ...FLIP, '-frames:v', '1', '-c:v', 'libaom-av1', '-still-picture', '1', '-crf', `${crf}`, '-cpu-used', '2', '-pix_fmt', 'yuv420p', ...TAGS,
         path.join(out, `${wide}${suffix}.avif`)], stdin => stdin.end(pixels))
       console.log(`${wide}${suffix}`, size(`${wide}${suffix}.avif`))
     }
@@ -117,7 +121,7 @@ for (const [corner, corners] of Object.entries(CORNERS)) {
       await run([...raw(SIZE * ratio), ...FLIP, ...TAGS, ...H264, '-an', path.join(out, `${name}.mp4`)], async stdin => {
         // LIMIT stops early, to try settings on a few seconds.
         for (let frame = 0; frame < Math.min(FRAMES, Number(process.env.LIMIT ?? FRAMES)); frame++) {
-          if (!stdin.write(await draw(corner, corners, PAGE, SIZE, ratio, palette, elapsed(frame)))) await new Promise(resolve => stdin.once('drain', resolve))
+          if (!stdin.write(await draw(corner, corners, ROUND, PAGE, { width: SIZE, height: SIZE }, ratio, palette, elapsed(frame)))) await new Promise(resolve => stdin.once('drain', resolve))
         }
         stdin.end()
       })

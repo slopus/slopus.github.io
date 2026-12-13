@@ -3,6 +3,7 @@ import { AppStoreButton, GooglePlayButton } from './StoreButtons'
 import { MOBILE_STORE_RATINGS } from './storeRatings'
 import { CopyIcon } from './CopyIcon'
 import { GithubMark } from './SiteChrome'
+import { track } from './analytics'
 import { channelDesktopDownloads, GITHUB_RELEASES, LATEST_RELEASE, type DesktopDownloads, type MacArchitecture, type ReleaseChannel } from './desktopDownloads'
 
 const BREW = 'brew install --cask slopus/tap/happy'
@@ -10,10 +11,6 @@ const BREW = 'brew install --cask slopus/tap/happy'
 export const RELEASES_PAGE = '/releases/'
 const DESKTOP_PLATFORMS = ['macos', 'windows', 'linux'] as const
 const LABELS = { macos: 'macOS', windows: 'Windows', linux: 'Linux', desktop: 'Desktop' }
-/** The exact signer on the Windows installer's Authenticode certificate (CN and O). */
-export const WINDOWS_SIGNING_PUBLISHER = 'Kirill Dubovitskiy'
-/** Optional profile linked from the publisher's name. Leave undefined to show the name alone. */
-export const WINDOWS_SIGNING_PUBLISHER_URL: string | undefined = 'https://www.linkedin.com/in/kirill-dubovitskiy/'
 
 export type DownloadOptionsProps = {
   macArchitecture: MacArchitecture
@@ -27,6 +24,8 @@ export type DownloadOptionsProps = {
   mobile?: boolean
   /** The nearest `data-analytics-location` names it in click events. */
   analyticsLocation?: string
+  /** Off where the block ends on the platforms row, with no Homebrew command under it. */
+  homebrew?: boolean
 }
 type DesktopPlatform = 'desktop' | 'macos' | 'windows' | 'linux'
 
@@ -203,22 +202,6 @@ function PreviewAlternative({ downloads, macArchitecture, build }: { downloads: 
   )
 }
 
-/** Only for visitors offered the Windows installer first; new signed releases trip SmartScreen. */
-function SmartScreenWarning() {
-  const publisher = WINDOWS_SIGNING_PUBLISHER_URL
-    ? <a href={WINDOWS_SIGNING_PUBLISHER_URL} target="_blank" rel="noopener noreferrer">{WINDOWS_SIGNING_PUBLISHER}</a>
-    : WINDOWS_SIGNING_PUBLISHER
-  return (
-    <p className="one-smartscreen" role="note">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M10.3 3.9 1.8 18.5A2 2 0 0 0 3.5 21.5h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /><path d="M12 9.5v4.5M12 17.5h.01" />
-      </svg>
-      <span>Windows SmartScreen may flag Happy while the app builds reputation. The installer is signed:
-        choose <strong>More info → Run anyway</strong>, and inspect the certificate (signed by {publisher}).</span>
-    </p>
-  )
-}
-
 function StoreRating({ store }: { store: keyof typeof MOBILE_STORE_RATINGS }) {
   const rating = MOBILE_STORE_RATINGS[store]
   return (
@@ -266,8 +249,10 @@ function HomebrewCommand() {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const copy = async () => {
+  const copy = async (event: MouseEvent<HTMLButtonElement>) => {
     clearTimeout(timer.current)
+    const location = event.currentTarget.closest<HTMLElement>('[data-analytics-location]')?.dataset.analyticsLocation
+    track('brew_copy', location ? { location } : {})
     try {
       await copyHomebrewCommand()
       setCopied(true)
@@ -334,16 +319,16 @@ export function useDesktopDownloadSelection(channel: ReleaseChannel, macArchitec
 /**
  * With the phone apps, as on the homepage, on every screen: the primary desktop download and the
  * stores in one row (the stores under it where the row does not fit), the row of every desktop
- * platform, then Homebrew or the SmartScreen note.
+ * platform, then Homebrew.
  */
-export function DownloadOptions({ macArchitecture, onMacArchitectureChange, id, channel = 'stable', releasesLink = true, mobile = true, analyticsLocation }: DownloadOptionsProps) {
+export function DownloadOptions({ macArchitecture, onMacArchitectureChange, id, channel = 'stable', releasesLink = true, mobile = true, analyticsLocation, homebrew = true }: DownloadOptionsProps) {
   const { downloads, platform, primaryPlatform, primaryBuild, otherPlatforms } = useDesktopDownloadSelection(channel, macArchitecture)
   const preview = channel === 'preview'
   // Phones install from the stores; Preview is the desktop app's, shown on the releases page itself.
   const withMobile = mobile && !preview
   const withReleasesLink = releasesLink && !preview
   // The tap's only cask is the stable app.
-  const showBrew = primaryPlatform === 'macos' && !preview
+  const showBrew = homebrew && primaryPlatform === 'macos' && !preview
   // Prerendered markup has no store preference; hydration settles on this device's.
   const store = useSyncExternalStore(NO_SUBSCRIPTION, mobileStore, () => null)
   const primary = primaryPlatform && <div className="one-primary-download">
@@ -353,10 +338,6 @@ export function DownloadOptions({ macArchitecture, onMacArchitectureChange, id, 
     {primaryPlatform === 'macos' && <MacArchitectureSelect label={preview ? 'Preview Mac architecture' : 'Mac architecture'}
       value={macArchitecture} onChange={onMacArchitectureChange} />}
   </div>
-  const extras = <>
-    {primaryPlatform === 'windows' && <SmartScreenWarning />}
-    {showBrew && <HomebrewCommand />}
-  </>
 
   return (
     <div
@@ -377,10 +358,10 @@ export function DownloadOptions({ macArchitecture, onMacArchitectureChange, id, 
           <MobileDownloads />
         </div>
         <OtherPlatforms releasesLink={withReleasesLink} />
-        {(primaryPlatform === 'windows' || showBrew) && <div className="one-desktop-downloads one-desktop-extras">{extras}</div>}
+        {showBrew && <div className="one-desktop-downloads one-desktop-extras"><HomebrewCommand /></div>}
       </> : <div className="one-desktop-downloads">
         {primary}
-        {extras}
+        {showBrew && <HomebrewCommand />}
         {(otherPlatforms.length > 0 || withReleasesLink) && <PlatformLinks platforms={otherPlatforms} downloads={downloads} channel={channel} build={primaryBuild} macArchitecture={macArchitecture} releasesLink={withReleasesLink} />}
         {preview && downloads && <PreviewAlternative downloads={downloads} macArchitecture={macArchitecture} build={primaryBuild === 'channel' ? 'standard' : 'channel'} />}
         {preview && downloads && primaryBuild !== 'latest' && <PreviewAlternative downloads={downloads} macArchitecture={macArchitecture} build="latest" />}

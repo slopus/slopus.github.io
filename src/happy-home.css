@@ -153,24 +153,46 @@
 .one-feature-picture { display: block; width: min(100%, 250px); }
 /* The phone is its own frame: no box around it, its shadow following its outline. */
 .one-feature-picture img { display: block; width: 100%; height: auto; filter: drop-shadow(0 24px 32px var(--home-shadow)); }
-/* The phone's words end on the store badges and their ratings, as under the hero. */
-.one-feature-stores { margin-top: 1.25rem; }
-.one-feature-stores .one-mobile-downloads { justify-content: flex-start; gap: .8rem 1rem; }
-.one-feature-stores .store-button { width: 132px; height: 40px; }
 /* Opens the collaboration rows, cleanly separated by a hairline above it. */
 .happy-home .one-team-intro { margin: 0; padding: 2.25rem 0 .2rem; border-top: 1px solid var(--home-hairline); color: var(--home-ink); font-size: clamp(1.75rem, 3vw, 2.3rem); font-weight: 600; line-height: 1.12; letter-spacing: -.02em; }
 .one-team-intro + .one-feature { border-top: 0; padding-top: 1.4rem; }
 
-/* Closing Talk to us CTA, matching the tight hairline editorial rail. */
-.one-talk { width: min(47.5rem, calc(100% - 64px)); margin: 0 auto; padding-block: 3rem 4.5rem; text-align: center; }
-.happy-home .one-talk h2 { max-width: 34rem; margin: 0 auto .65rem; font-size: clamp(1.45rem, 2.2vw, 1.85rem); line-height: 1.25; text-wrap: balance; }
-.one-talk-sub { margin: 0 0 1.4rem; color: var(--home-ink-2); font-size: 1.05rem; line-height: 1.5; }
-.one-talk-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin: 0; padding: 0; list-style: none; }
-.one-talk-links a { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; padding: .4rem 1rem .4rem .45rem; border: 1px solid var(--home-line); border-radius: 999px; color: var(--home-ink); font-weight: 500; transition: background-color .2s ease; }
-.one-talk-links a:hover { background: var(--home-surface); }
-.one-talk-links a > svg:first-child { margin-left: .5rem; }
-.one-talk-links img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
-.one-talk-links a > svg:last-child:not(:first-child) { opacity: .6; }
+/* The close, on the same rail, each part well apart from the next: Get Happy over the badges and
+   the platforms row, "or" between two hairlines, the live demo as the page's one filled button,
+   and the meme last. */
+.one-cta { width: min(47.5rem, calc(100% - 64px)); margin: 0 auto; padding-block: 5rem 5.5rem; text-align: center; }
+.happy-home .one-cta h2 { margin: 0 0 2rem; font-size: clamp(2.2rem, 3.8vw, 3rem); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+.one-cta > .one-download-actions { margin-top: 0; padding-block: 0; }
+.one-cta-or { display: flex; align-items: center; gap: 1.25rem; width: min(100%, 26rem); margin: 3.25rem auto; color: var(--home-ink-2); font-size: 1.05rem; line-height: 1; }
+.one-cta-or::before, .one-cta-or::after { content: ''; flex: 1; height: 1px; background: var(--home-line); }
+.one-cta-demo { margin: 0; }
+.one-cta-demo a { display: inline-flex; align-items: center; justify-content: center; min-height: 60px; padding: .6rem 2.4rem; border-radius: 999px; color: var(--grain-back); background: var(--home-ink); font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; cursor: pointer; box-shadow: 0 14px 30px -14px var(--home-shadow); transition: transform .2s ease, box-shadow .2s ease; }
+.one-cta-demo a:hover { transform: translateY(-1px); box-shadow: 0 18px 34px -14px var(--home-shadow); }
+.one-cta-demo a:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 3px; }
+/* Where else to find us, in the room between the button and the meme: a quiet row, its links
+   44px tall to the finger without making the row taller. */
+.one-cta-talk { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; margin: 1.5rem 0 0; padding: 0; list-style: none; font-size: .95rem; line-height: 1.5rem; }
+.one-cta-talk li { display: flex; height: 1.5rem; }
+.one-cta-talk a { display: inline-flex; align-items: center; gap: .4rem; margin-block: -10px; padding-block: 10px; color: var(--home-ink-2); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: color .2s ease, text-decoration-color .2s ease; }
+.one-cta-talk a:hover { color: var(--home-ink); text-decoration-color: currentColor; }
+.one-cta-talk a:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 2px; border-radius: 4px; }
+.one-cta-talk svg { flex: none; opacity: .75; }
+/* The meme: a button that shows the next one. Its labels are text over the picture, sized by its
+   width. The line under it is out of the flow, in the section's own bottom padding. */
+.one-cta-meme { position: relative; width: min(100%, var(--meme-width, 35rem)); margin: 2rem auto 0; }
+.one-cta-meme-frame { position: relative; display: block; container-type: inline-size; width: 100%; padding: 0; border: 0; border-radius: 16px; overflow: hidden; font: inherit; background: #fff; box-shadow: 0 24px 48px -24px var(--home-shadow); cursor: pointer; }
+.one-cta-meme-frame:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 3px; }
+.one-cta-meme img { display: block; width: 100%; height: auto; }
+.one-cta-meme-frame > span { position: absolute; color: #fff; font-weight: 700; line-height: 1.08; text-align: center; text-wrap: balance; text-shadow: 0 0 .1em #000, 0 0 .22em #000, 0 .05em .3em rgb(0 0 0 / .8); }
+.one-cta-meme-frame > span[data-ink='black'] { color: #111; text-shadow: none; }
+.one-cta-meme-more { position: absolute; top: 100%; left: 50%; width: max-content; max-width: min(100vw - 32px, 40rem); margin-top: .8rem; translate: -50% 0; color: var(--home-ink-2); font-size: .85rem; line-height: 1.35; text-wrap: balance; opacity: 0; transition: opacity .2s ease; pointer-events: none; }
+.one-cta-meme:hover .one-cta-meme-more, .one-cta-meme:focus-within .one-cta-meme-more { opacity: .6; }
+.one-cta-meme-more [data-pointer='touch'] { display: none; }
+@media (hover: none) {
+  .one-cta-meme-more { opacity: .6; }
+  .one-cta-meme-more [data-pointer='hover'] { display: none; }
+  .one-cta-meme-more [data-pointer='touch'] { display: inline; }
+}
 
 @media (max-width: 760px) {
   .happy-home .one-hero { --hero-h1: clamp(1.9rem, 8.6vw, 2.4rem); }
@@ -190,15 +212,19 @@
   .one-feature[data-side='end'] > .one-feature-copy { order: 0; }
   .one-feature-copy { padding-top: 0; }
   .one-feature-visual, .one-feature[data-side='end'] > .one-feature-visual { justify-content: center; }
-  .one-feature-stores .one-mobile-downloads { justify-content: center; }
   .happy-home .one-feature h2 { margin-bottom: .55rem; font-size: 1.55rem; text-wrap: wrap; }
   .one-feature-copy p { font-size: 1.02rem; }
   .happy-home .one-team-intro { margin: 0; padding: 2rem 0 0; font-size: clamp(1.75rem, 7.5vw, 2.15rem); }
   .one-team-intro + .one-feature { padding-top: 1.5rem; }
-  .one-talk { width: calc(100% - 32px); padding-block: 2.25rem 3.5rem; }
-  .happy-home .one-talk h2 { font-size: 1.35rem; }
+  .one-cta { width: calc(100% - 32px); padding-block: 3.5rem 4rem; }
+  .happy-home .one-cta h2 { margin-bottom: 1.75rem; font-size: 2.2rem; }
+  .one-cta-or { margin-block: 2.5rem; }
+  .one-cta-demo a { min-height: 56px; padding-inline: 1.75rem; font-size: 1.15rem; }
+  .one-cta-talk { gap: 0 1.1rem; margin-top: 1rem; font-size: .9rem; }
+  .one-cta-meme { margin-top: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .one-talk-links a { transition: none; }
+  .one-cta-demo a, .one-cta-talk a, .one-cta-meme-more { transition: none; }
+  .one-cta-demo a:hover { transform: none; }
 }

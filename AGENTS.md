@@ -132,7 +132,7 @@ demo gets the header's height. Page shells must not use
 `overflow: hidden` (it breaks `position: sticky`); clip horizontally with
 `overflow-x: clip`. `/#download` is the README "Download" target:
 `id="download"` sits on the download block right under the demo, and the second
-download section, after "Trust the code", is `#download-again`. The router
+download block, under "Get Happy" at the page's end, is `#download-again`. The router
 scrolls to the fragment after the first render, and the 82px `scroll-margin-top`
 must keep the whole block visible under the header; change it with the header
 height. The store badges and the platforms row under the desktop download are one stack,
@@ -142,9 +142,9 @@ the screen crosses the gap after the last row that fits, 80% of the gap above it
 below (`placeFirstScreenDownloads` in `src/DesktopApp.tsx`); the gaps themselves never
 change. The page's scrollbar is the browser's own, thin, in the ink, with its gutter kept
 (`scrollbar-gutter: stable`) so the header sits still between pages; no script paints one.
-Windows visitors see the SmartScreen note; its signer name and profile
-link are constants in `src/DownloadOptions.tsx`. Release links use
-`releases/latest`, never a pinned version.
+Windows visitors get no SmartScreen note: Kirill had it removed once the signed
+installer stopped tripping it. Release links use `releases/latest`, never a pinned
+version.
 
 The favicon and installed icons are Happy Desktop's app icon, the black H on a white
 tile, so they read on light and dark tabs alike. `notes/brand/favicon.py` renders every
@@ -247,9 +247,41 @@ down the demo once while the page rests, so that happens before the first scroll
 
 Its order is the demo, the downloads, the five value rows (subscriptions,
 multiplayer, F1 Fast Mobile, open source, end-to-end encryption), "Don't trust our words. Trust
-the code." with a copyable prompt, the downloads again (just the buttons), "Talk to
-us on Twitter or Discord", and the footer, which keeps its statement and drops the
-links to us, since "Talk to us" has them. The demo
+the code." with a copyable prompt, the close (`src/ClosingCta.tsx`), and the footer.
+The close is one fixed layout, in Kirill's order,
+its parts well apart: "Get Happy" over the hero's download block as it is there, badges,
+store ratings and the platforms row with All Releases, less the Homebrew command; "or"
+between two hairlines; the live demo, the page's one filled button; a quiet
+row of Kirill's and Steve's Twitter and the Discord; and a meme last. The row sits in the
+room between the button and the meme and adds none: 80px from button to meme, 56px on
+phones. The footer keeps its statement and drops the links to us, since the row has
+them. The close never says "founder" or pitches Happy Cloud again, and it stays that
+short: no heading but "Get Happy", no paragraph.
+
+The demo button opens Cal.com's own pop-up, their "Pop up via element click" embed: the
+booking page in Cal.com's modal over ours, with their loader, close button and scroll
+lock (`DEMO_CAL_LINK`, namespace `demo`, in `src/ClosingCta.tsx`). Their snippet loads
+embed.js with the page; ours asks for it when the pointer, focus or a finger reaches the
+button, and the click calls their `modal` instruction, which is what their
+`data-cal-link` click handler calls. So nothing of Cal.com's loads with the page. A new
+tab, or no scripts, gets Cal.com's own page. Don't put `data-cal-link` on the button as
+well: their handler would open a second modal.
+
+The memes (`MEMES`) are real, well-known formats with our labels set as text over the
+picture, never AI-generated images. A visit opens on one at random, picked after
+hydration, while the served page has the first; a click on the meme shows the next,
+fetched as the pointer arrives and shown once decoded. Hovering it shows a faint line
+under it, out of the flow: "Click for MORE MEMES (but seriously, schedule a call by
+clicking above)"; where nothing hovers it always shows, and says tap. Each is a lazy
+WebP under 40KB in `public/img/happy-one/cta/`, so nothing of the close loads with the
+first screen. The demo button's words go with the meme showing (`button` in `MEMES`):
+"Fine, show me the live demo", "Get the easy version: a live demo", and Kirill's "You
+know what I want you to press" under the two buttons; the served page has the first.
+The phone row has no store badges: they are in the hero and the close.
+Beside the close the bottom left corner's colour runs up the left edge, 2.2 times as
+high as it is wide (`tall` in `HOME_SURFACE`, and in its still): Kirill found the close
+too empty and white with a round one.
+The demo
 is the Mac window and the phone straight on the surface, with no stage; on phones the
 window's left edge is 8px from the screen's, and when the phone comes forward it grows,
 taller than the window, until its top is just under "Free and open source"; wider
@@ -279,6 +311,20 @@ in the article to see if it is blank, and a canvas with a context can never go t
 its emoji stayed blank for the visit. Twitter means the founders' accounts (`STEVE`,
 `KIRILL` in `src/Team.tsx`); we have no company account. The Discord invite is
 `HAPPY_DISCORD` in `src/products.ts`.
+
+Clicks are counted in PostHog (`src/analytics.ts`), each with the nearest
+`data-analytics-location` (`hero`, `download-again`, `closing`): `download_click`, `store_click`,
+`github_click`, `releases_click`, `talk_click` (Twitter and Discord), `brew_copy` (the
+Homebrew command's copy button), and the close's own. `closing_view` is the close
+seen, with the meme the visit opened on. `meme_view` is a meme actually on screen, once
+each, `order` 1 for the first; `meme_next` a click for the next. `demo_open` carries the
+meme showing and whether it had been seen, `demo_booked` the meme showing when the
+calendar opened, and `demo_failed` is Cal.com failing to load the link. A visit is one
+page load with its own `distinct_id`, so which meme converts is `demo_open`,
+`demo_booked` and `download_click` at `download-again` per visit, grouped by the
+`meme_view` of `order` 1: the visits were assigned their first meme at random.
+A new button gets an event or a location, so
+"how many people click which button" stays a query.
 
 The hero is "Happy", Kirill's "One place for you, your team, and your agents." under
 it, plain with no accent, and "Free and open source" followed by the GitHub mark and

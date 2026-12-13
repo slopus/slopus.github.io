@@ -86,11 +86,11 @@ describe('Happy Desktop landing page', () => {
     expect(screen.getAllByRole('link', { name: /google play/i }).length).toBeGreaterThan(0)
   })
 
-  it('names where the hero download sits, for the click events', () => {
+  it('names where each download block sits, for the click events', () => {
     const { container } = render(<DesktopApp />)
 
     expect(container.querySelector('#download')?.getAttribute('data-analytics-location')).toBe('hero')
-    expect(container.querySelector('#download-again')).toBeNull()
+    expect(container.querySelector('#download-again')?.getAttribute('data-analytics-location')).toBe('download-again')
   })
 
   it('links the App Store listing by its current slug', () => {
@@ -144,21 +144,29 @@ describe('Happy Desktop landing page', () => {
     expect(container.querySelectorAll('#download')).toHaveLength(1)
   })
 
-  it('offers desktop and mobile downloads in the hero, and closes with Talk to us', () => {
+  it('offers desktop and mobile downloads in the hero, and again under Get Happy at the end', () => {
     const { container } = render(<DesktopApp />)
 
-    expect(container.querySelectorAll('.one-download-actions')).toHaveLength(1)
-    expect(container.querySelector('#download-again')).toBeNull()
-    expect(container.querySelector('.one-talk h2')?.textContent).toBe('Tired of copy-pasting links to artifacts between Claude, Codex, and Slack?')
-    expect(container.querySelector('.one-talk-sub')?.textContent).toBe('Talk to us on Twitter or Discord.')
+    expect(container.querySelectorAll('.one-download-actions')).toHaveLength(2)
+    const again = container.querySelector('.one-cta #download-again')!
+    expect(again.getAttribute('data-analytics-location')).toBe('download-again')
+    expect(container.querySelector('.one-cta h2')?.textContent).toBe('Get Happy')
+    // The same badges, ratings and platforms row as the hero's, with no Homebrew command under them; no SmartScreen note anywhere.
+    const ratings = (block: Element) => [...block.querySelectorAll('.store-rating')].map((rating) => rating.textContent)
+    expect(ratings(again)).toEqual(ratings(container.querySelector('#download')!))
+    expect(ratings(again)).toHaveLength(2)
+    expect(again.querySelectorAll('a.store-button')).toHaveLength(3)
+    expect(again.querySelector('.one-other-platforms')).toBeTruthy()
+    expect(again.querySelector('.one-brew-command, .one-desktop-extras')).toBeNull()
+    expect(container.querySelector('.one-smartscreen')).toBeNull()
   })
 
-  it('runs demo, downloads, the five features from your models to the team and the phone, then Talk to us', () => {
+  it('runs demo, downloads, the five features from your models to the team and the phone, then Get Happy', () => {
     const { container } = render(<DesktopApp />)
     const main = container.querySelector('main')!
 
     expect([...main.children].map((child) => child.className.split(' ')[0])).toEqual([
-      'one-hero', 'one-features', 'one-talk',
+      'one-hero', 'one-features', 'one-cta',
     ])
     const sections = [...main.querySelectorAll('.one-feature')]
     expect(sections.map((section) => section.querySelector('h2')?.textContent)).toEqual([
@@ -241,10 +249,8 @@ describe('Happy Desktop landing page', () => {
     for (const file of phone.getAttribute('srcset')!.split(', ').map((entry) => entry.split(' ')[0])) {
       for (const type of ['webp', 'avif']) expect(existsSync(`public${file.replace('.webp', `.${type}`)}`), file).toBe(true)
     }
-    // The store badges and their ratings, right under the phone's words.
-    const stores = container.querySelector('.one-feature[data-picture=\'mobile\'] .one-feature-copy .one-mobile-downloads')!
-    expect([...stores.querySelectorAll('a.store-button')].map((link) => link.getAttribute('aria-label'))).toEqual(['Download Happy on the App Store', 'Get Happy on Google Play'])
-    expect([...stores.querySelectorAll('.store-rating')].map((rating) => rating.textContent)).toEqual(['★★★★★4.91,000+ ratings', '★★★★★5.03.2k+ reviews'])
+    // No store badges under the phone's words: they are in the hero and under Get Happy.
+    expect(container.querySelector('.one-feature .store-button')).toBeNull()
   })
 
   it('stands on one gradient surface, with no panels', () => {
@@ -301,6 +307,8 @@ describe('Happy Desktop landing page', () => {
     expect(wide.ends).toEqual([0, 0, 0, 0])
     expect(wide.corners).toEqual([0, expect.any(Number), expect.any(Number), 0])
     expect(Math.min(wide.corners[1], wide.corners[2])).toBeGreaterThanOrEqual(400)
+    expect(wide.tall).toEqual([1, 1, expect.any(Number), 1])
+    expect(wide.tall![2]).toBeGreaterThan(1.5)
     expect(wide.sides[1]).toBeGreaterThan(0)
     // Phones: the two recorded corners, out of the content.
     expect(phone).toEqual({ topRight: expect.any(Number), bottomLeft: expect.any(Number) })
@@ -324,6 +332,8 @@ describe('Happy Desktop landing page', () => {
     // The still: each corner a square of 1.8 of the shader's own radii, its recording a
     // background the shader's pages never fetch.
     expect(corners.map((corner) => [corner.dataset.corner, corner.style.getPropertyValue('--wide')])).toEqual([['top-right', '1044px'], ['bottom-left', '900px']])
+    // The bottom left is taller than it is wide, up the left edge beside the close; its still is as tall.
+    expect(corners.map((corner) => corner.style.getPropertyValue('--wide-height'))).toEqual(['1044px', '1980px'])
     const stills = [...css.matchAll(/html:not\(\[data-grain\]\) [^{]+\{ background-image: image-set\(url\((\S+)\) 1x, url\((\S+)\) 2x\); \}/g)]
     expect(stills).toHaveLength(4)
     for (const [, one, two] of stills) for (const file of [one, two]) expect(existsSync(`public${file}`), file).toBe(true)
@@ -407,14 +417,87 @@ describe('Happy Desktop landing page', () => {
     expect(window.location.search).toBe('')
   })
 
-  it('ends on the founders on Twitter and the Discord invite', () => {
+  it('ends on Get Happy: the downloads, or a live demo in Cal.com\'s modal, where else to find us, then a meme', () => {
     const { container } = render(<DesktopApp />)
-    const talk = container.querySelector('.one-talk')!
+    const closing = container.querySelector('.one-cta')!
 
-    expect(talk.querySelector('h2')?.textContent).toBe('Tired of copy-pasting links to artifacts between Claude, Codex, and Slack?')
-    expect([...talk.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
-      'https://x.com/Ex3NDR', 'https://x.com/bra1n_dump', 'https://discord.gg/fX9WBAhyfD',
+    expect([...closing.children].map((child) => child.className || child.tagName)).toEqual([
+      'H2', 'one-download-actions', 'one-cta-or', 'one-cta-demo', 'one-cta-talk', 'one-cta-meme',
     ])
+    expect(closing.querySelector('.one-cta-or')?.textContent).toBe('or')
+    const demo = closing.querySelector<HTMLElement>('.one-cta-demo a')!
+    expect(demo.getAttribute('role')).toBe('button')
+    expect(demo.getAttribute('href')).toBe('https://cal.com/bra1ndump/30min')
+    // Nothing of Cal.com's until a visitor reaches for the button.
+    expect(document.querySelector('script[src*="cal.com"]')).toBeNull()
+    expect(window.Cal).toBeUndefined()
+    fireEvent.pointerEnter(demo)
+    expect(document.querySelectorAll('script[src="https://app.cal.com/embed/embed.js"]')).toHaveLength(1)
+    type Queued = [string, { action?: string; calLink?: string; config?: object }]
+    const queued = () => window.Cal!.ns!.demo.q as Queued[]
+    expect(queued().map(([name]) => name)).toEqual(['init', 'ui', 'on', 'on'])
+    expect(queued().filter(([name]) => name === 'modal')).toEqual([])
+    // The click opens their pop-up over the page; the page itself goes nowhere.
+    expect(fireEvent.click(demo)).toBe(false)
+    expect(queued().filter(([name]) => name === 'modal')).toEqual([['modal', { calLink: 'bra1ndump/30min', config: { layout: 'month_view' } }]])
+    expect(queued().filter(([name]) => name === 'on').map(([, options]) => options.action)).toEqual(['bookingSuccessfulV2', 'linkFailed'])
+    // Set up once, however often it is opened; a new tab gets Cal.com's own page.
+    fireEvent.click(demo)
+    expect(queued().filter(([name]) => name === 'init')).toHaveLength(1)
+    expect(document.querySelectorAll('script[src="https://app.cal.com/embed/embed.js"]')).toHaveLength(1)
+    expect(fireEvent.click(demo, { metaKey: true })).toBe(true)
+    expect(queued().filter(([name]) => name === 'modal')).toHaveLength(2)
+
+    // Kirill, Steve and the Discord, right under the button.
+    const talk = closing.querySelector('.one-cta-talk')!
+    expect(talk.getAttribute('data-analytics-location')).toBe('closing')
+    expect([...talk.querySelectorAll('a')].map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['@bra1n_dump', 'https://x.com/bra1n_dump'], ['@Ex3NDR', 'https://x.com/Ex3NDR'], ['Discord', 'https://discord.gg/fX9WBAhyfD'],
+    ])
+    expect(closing.textContent).not.toMatch(/founder|Happy Cloud|walkthrough|brew/i)
+  })
+
+  it('opens on one of the three memes, lazily, its labels as text, and a click shows the next', () => {
+    const labels = {
+      boyfriend: ['just asking your Happy agent to set itself up', 'you', 'us, trying to give you a live demo'],
+      cat: ['YOU SAID SETUP WAS EASY', 'I said easyish'],
+      buttons: ['Get Happy', 'Get a live demo', 'you, right now'],
+    }
+    // The demo button's words go with the meme showing.
+    const buttons = { boyfriend: 'Fine, show me the live demo', cat: 'Get the easy version: a live demo', buttons: 'You know what I want you to press' }
+    const order = Object.keys(labels) as (keyof typeof labels)[]
+    const { container } = render(<DesktopApp />)
+    const meme = container.querySelector<HTMLElement>('.one-cta-meme')!
+    const name = meme.dataset.meme as keyof typeof labels
+    expect(order).toContain(name)
+    const shows = (which: keyof typeof labels) => {
+      const picture = meme.querySelector('img')!
+      expect(meme.dataset.meme).toBe(which)
+      const demo = container.querySelector('.one-cta-demo a')!
+      expect(demo.textContent).toBe(buttons[which])
+      expect(demo.getAttribute('aria-label')).toBe(which === 'buttons' ? 'You know what I want you to press: get a live demo' : null)
+      expect(picture.getAttribute('loading')).toBe('lazy')
+      expect(picture.getAttribute('src')).toBe(`/img/happy-one/cta/${which}.webp`)
+      expect(Number(picture.getAttribute('width'))).toBeGreaterThan(0)
+      expect(picture.alt.length).toBeGreaterThan(40)
+      expect([...meme.querySelectorAll('.one-cta-meme-frame > span')].map((label) => label.textContent)).toEqual(labels[which])
+    }
+    shows(name)
+    for (const file of order) expect(existsSync(`public/img/happy-one/cta/${file}.webp`), file).toBe(true)
+    // The meme is a button, and the line under it says what a click does.
+    const frame = within(meme).getByRole('button')
+    expect(meme.querySelector('#cta-meme-more [data-pointer=\'hover\']')?.textContent).toBe('Click for MORE MEMES (but seriously, schedule a call by clicking above)')
+    expect(meme.querySelector('#cta-meme-more [data-pointer=\'touch\']')?.textContent).toBe('Tap for MORE MEMES (but seriously, schedule a call by tapping above)')
+    expect(frame.getAttribute('aria-describedby')).toBe('cta-meme-more')
+    // Each click shows the next, around and back to the first.
+    for (let step = 1; step <= order.length; step++) {
+      fireEvent.click(frame)
+      shows(order[(order.indexOf(name) + step) % order.length])
+    }
+    // A page mounted again in the same visit opens on the same one, and the served page on the first.
+    cleanup()
+    expect(render(<DesktopApp />).container.querySelector<HTMLElement>('.one-cta-meme')?.dataset.meme).toBe(name)
+    expect(renderPath('/')).toContain('data-meme="boyfriend"')
   })
 
   it('does not mount the social-preview stars line by default', () => {
@@ -461,7 +544,7 @@ describe('site footer', () => {
     cleanup()
   })
 
-  it('says what we build on every page, and names us on all but the homepage, whose Talk to us does', () => {
+  it('says what we build on every page, and names us on all but the homepage, whose close does', () => {
     for (const pathname of ['/', '/docs/', '/welcome/', '/privacy/']) {
       const { unmount } = render(<Router pathname={pathname} />)
       const footer = screen.getByRole('contentinfo')
@@ -470,7 +553,7 @@ describe('site footer', () => {
       if (pathname === '/') {
         expect(within(footer).queryByRole('link', { name: '@Ex3NDR' })).toBeNull()
         expect(within(footer).queryByRole('link', { name: '@bra1n_dump' })).toBeNull()
-        expect(screen.getAllByRole('heading', { name: 'Tired of copy-pasting links to artifacts between Claude, Codex, and Slack?' })).toHaveLength(1)
+        expect(screen.getAllByRole('link', { name: /@Ex3NDR on Twitter/ })).toHaveLength(1)
       } else {
         expect(within(footer).getByRole('link', { name: '@Ex3NDR' })).toBeTruthy()
         expect(within(footer).getByRole('link', { name: '@bra1n_dump' })).toBeTruthy()

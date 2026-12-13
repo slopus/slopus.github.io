@@ -13,6 +13,8 @@ export type SurfaceShape = {
   ends: readonly [number, number, number, number]
   /** Blob radii: top left, top right, and at the page's end bottom left, bottom right. */
   corners: readonly [number, number, number, number]
+  /** How many times as high as it is wide each corner's blob is, in the same order; circles without it. */
+  tall?: readonly [number, number, number, number]
   /** Half the width of the column down the middle that the sides leave plain. */
   calm: number
   /** How long the sides' waves are, down the page. */
@@ -83,6 +85,7 @@ export function grainProgram(gl: WebGLRenderingContext, canvas: { width: number;
   const sides = at('u_sides')
   const ends = at('u_ends')
   const corners = at('u_corners')
+  const tall = at('u_tall')
   const shape = at('u_shape')
   const pass = at('u_pass')
   const colors = ['u_colorBack', 'u_color0', 'u_color1', 'u_color2', 'u_color3'].map(at)
@@ -160,6 +163,7 @@ export function grainProgram(gl: WebGLRenderingContext, canvas: { width: number;
       gl.uniform4f(sides, ...current.sides)
       gl.uniform4f(ends, ...current.ends)
       gl.uniform4f(corners, ...current.corners)
+      gl.uniform4f(tall, ...(current.tall ?? [1, 1, 1, 1]))
       gl.uniform2f(shape, current.calm, current.wavelength)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     },

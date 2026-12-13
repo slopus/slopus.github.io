@@ -74,7 +74,7 @@ html[data-desktop-platform='linux'] .one-download-actions[data-platform='desktop
 .one-platform-links a > svg { display: block; flex: none; width: .72em; height: .72em; width: 1cap; height: 1cap; }
 .one-platform-links a:hover { color: #183f38; text-decoration-color: currentColor; }
 /* With the phone apps (the homepage, blog posts), on every screen: the desktop download and the
-   stores in one row, the platforms row, then Homebrew or the SmartScreen note. */
+   stores in one row, the platforms row, then Homebrew. */
 /* One gap from the badges' row to the platforms row (DesktopApp places them on the first screen). */
 .one-download-actions[data-other-platforms] { gap: var(--one-stack-gap, .75rem); }
 .one-download-actions[data-other-platforms] .one-other-platforms { margin-top: 0; }
@@ -109,11 +109,6 @@ html[data-desktop-platform='linux'] .one-download-actions[data-platform='desktop
 .one-brew-command button { flex: 0 0 44px; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 4px; color: #a7bba2; background: none; cursor: pointer; }
 .one-brew-command button:hover, .one-brew-command button:focus-visible { color: #fff; background: #ffffff0a; }
 .one-brew-command button:focus-visible { outline: 2px solid #e6522c; outline-offset: 1px; }
-/* Calm, not alarming: amber edge and icon, body-colored small text. */
-.one-smartscreen { display: flex; align-items: flex-start; gap: .5rem; max-width: 24rem; margin: .1rem 0 0; padding: .6rem .8rem; border: 1px solid #ead9b0; border-left: 3px solid #d79a1e; border-radius: 8px; background: #fbf4e2; color: #47645e; font-size: .78rem; line-height: 1.5; text-align: left; text-wrap: pretty; }
-.one-smartscreen svg { flex: none; margin-top: .1rem; color: #b07a0c; }
-.one-smartscreen strong { color: #183f38; font-weight: 600; }
-.one-smartscreen a { text-decoration: underline; text-underline-offset: 2px; }
 .one-download-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 /* Spaced like the hero: the note sits as close under the heading, the downloads one
    note gap below it (their own .5rem padding makes up the rest), and a section gap after. */
@@ -143,8 +138,8 @@ html[data-desktop-platform='linux'] .one-download-actions[data-platform='desktop
   .one-hero .one-demo { margin-top: 0; }
   .one-download-actions { width: min(100%, 24rem); margin-top: .5rem; }
   /* Phones install from the stores: the two badges one above the other, this phone's first
-     (Android lists Google Play first), then the platforms row. The desktop download, Homebrew
-     and the SmartScreen note are left out. */
+     (Android lists Google Play first), then the platforms row. The desktop download and Homebrew
+     are left out. */
   .one-download-actions[data-other-platforms] :is(.one-desktop-downloads, .one-desktop-extras) { display: none; }
   .happy-one { --one-stack-gap: 1.25rem; }
   .one-download-actions[data-other-platforms] .one-mobile-downloads { flex-direction: column; align-items: center; gap: var(--one-stack-gap); }

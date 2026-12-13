@@ -5,11 +5,13 @@ import './grain-gradient.css'
 
 /**
  * Where the colour goes. Wide: a few big, slow swells down both sides near the page's ends, a
- * large patch in the top right, and one in the bottom left at the page's end, under the footer.
- * Phones keep it out of the content: the top right, and the bottom left at the footer.
+ * large patch in the top right, and one in the bottom left at the page's end, under the footer and
+ * up the left edge beside the close, 2.2 times as high as it is wide: Kirill found the close too
+ * empty and white with a round one. Phones keep it out of the content: the top right, and the
+ * bottom left at the footer.
  */
 export const HOME_SURFACE: Surface = {
-  wide: { sides: [.34, .58, .34, .58], ends: [0, 0, 0, 0], corners: [0, 580, 500, 0], calm: 400, wavelength: 1100 },
+  wide: { sides: [.34, .58, .34, .58], ends: [0, 0, 0, 0], corners: [0, 580, 500, 0], tall: [1, 1, 2.2, 1], calm: 400, wavelength: 1100 },
   phone: { topRight: 512, bottomLeft: 512 },
 }
 
@@ -39,7 +41,7 @@ const DARK = '(prefers-color-scheme: dark)'
 // one that does not decode is a broken image, its icon and frame drawn over the corner.
 const NOTHING = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
-/** The side of the square a wide corner's still was recorded in, in blob radii. */
+/** The width of the box a wide corner's still was recorded in, in blob radii; `tall` times as high. */
 const WIDE_SQUARE = 1.8
 /**
  * The phone corners' recordings, by their width in device px: a 512px square at 2 and 3 device px
@@ -55,10 +57,10 @@ const tier = (size: number) => TIERS.find(({ width }) => width >= size * deviceP
  * hidden and unloaded once it is far off screen; reduced motion,
  * Save-Data and 2G keep the still. Both come at 2x and 3x (TIERS): the still's srcset and the
  * movie take the same one. Phones never draw the shader: WebGL crashed some of them. Wider, a
- * square of `wide`, its blob's radius, × WIDE_SQUARE: the still of frame 0 alone, a CSS
- * background, only where the shader is not drawn (grain-gradient.css).
+ * box `wide`, its blob's radius, × WIDE_SQUARE across and `tall` times as high: the still of
+ * frame 0 alone, a CSS background, only where the shader is not drawn (grain-gradient.css).
  */
-function GrainCorner({ corner, size, wide }: { corner: Corner; size: number; wide: number }) {
+function GrainCorner({ corner, size, wide, tall = 1 }: { corner: Corner; size: number; wide: number; tall?: number }) {
   const video = useRef<HTMLVideoElement>(null)
   useEffect(() => {
     const movie = video.current!
@@ -104,7 +106,7 @@ function GrainCorner({ corner, size, wide }: { corner: Corner; size: number; wid
     }
   }, [corner, size])
   return (
-    <div className="grain-corner" data-corner={corner} style={{ '--phone': `${size}px`, '--wide': `${WIDE_SQUARE * wide}px` } as CSSProperties}>
+    <div className="grain-corner" data-corner={corner} style={{ '--phone': `${size}px`, '--wide': `${WIDE_SQUARE * wide}px`, '--wide-height': `${Math.round(WIDE_SQUARE * wide * tall)}px` } as CSSProperties}>
       <picture>
         {(['dark', 'light'] as const).map(scheme => (
           <source key={scheme} media={scheme === 'dark' ? `${PHONE} and ${DARK}` : PHONE} type="image/avif" sizes={`${size}px`}
@@ -160,8 +162,8 @@ export function GrainGradient({
   }, [scroller])
   return (
     <div ref={layer} className={className} aria-hidden="true">
-      <GrainCorner corner="top-right" size={surface.phone.topRight} wide={surface.wide.corners[1]} />
-      {surface.phone.bottomLeft && <GrainCorner corner="bottom-left" size={surface.phone.bottomLeft} wide={surface.wide.corners[2]} />}
+      <GrainCorner corner="top-right" size={surface.phone.topRight} wide={surface.wide.corners[1]} tall={surface.wide.tall?.[1]} />
+      {surface.phone.bottomLeft && <GrainCorner corner="bottom-left" size={surface.phone.bottomLeft} wide={surface.wide.corners[2]} tall={surface.wide.tall?.[2]} />}
     </div>
   )
 }

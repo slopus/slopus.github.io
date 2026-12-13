@@ -57,6 +57,7 @@ uniform float u_height;
 uniform vec4 u_sides;
 uniform vec4 u_ends;
 uniform vec4 u_corners;
+uniform vec4 u_tall;
 uniform vec2 u_shape;
 uniform vec3 u_colorBack;
 uniform vec3 u_color0;
@@ -154,10 +155,11 @@ float sideWave(float y, float wavelength, float t, float right) {
     + .2 * snoise(vec2(y / (.5 * wavelength) - 23. * right, t));
 }
 
-// A blob in a page corner, its radius wandering around it and over time.
-vec2 blob(vec2 css, vec2 corner, float radius, float t, float seed) {
+// A blob in a page corner, tall times as high as it is wide (never flatter than a circle), its
+// radius wandering around it and over time.
+vec2 blob(vec2 css, vec2 corner, float radius, float tall, float t, float seed) {
   if (radius < 1.) return vec2(0.);
-  vec2 away = css - corner;
+  vec2 away = (css - corner) / vec2(1., max(tall, 1.));
   float reach = radius * (1. + .3 * snoise(away / radius * 1.4 + vec2(seed, t)));
   return rim(length(away), reach);
 }
@@ -210,7 +212,10 @@ void main() {
   if (any(notEqual(u_sides, vec4(0.)))) {
     float wave = mix(sideWave(css.y, wavelength, t, 0.), sideWave(css.y, wavelength, t, 1.), right);
     vec2 side = mix(u_sides.xy, u_sides.zw, right);
+    // A margin under 40px has no swell, and one under 160px a smaller one: a window barely wider
+    // than the calm column drew a line a few px wide down each edge.
     float margin = max(.5 * width - u_shape.x, 0.);
+    margin *= smoothstep(40., 160., margin);
     colour = rim(edge, margin * clamp(side.x + side.y * wave, 0., .92));
   }
 
@@ -225,10 +230,10 @@ void main() {
   }
 
   // The corners: the page's top two, and the bottom two at its end.
-  colour = max(colour, blob(css, vec2(0., 0.), u_corners.x, t, 1.));
-  colour = max(colour, blob(css, vec2(width, 0.), u_corners.y, t, 17.));
-  colour = max(colour, blob(css, vec2(0., u_height), u_corners.z, t, 33.));
-  colour = max(colour, blob(css, vec2(width, u_height), u_corners.w, t, 49.));
+  colour = max(colour, blob(css, vec2(0., 0.), u_corners.x, u_tall.x, t, 1.));
+  colour = max(colour, blob(css, vec2(width, 0.), u_corners.y, u_tall.y, t, 17.));
+  colour = max(colour, blob(css, vec2(0., u_height), u_corners.z, u_tall.z, t, 33.));
+  colour = max(colour, blob(css, vec2(width, u_height), u_corners.w, u_tall.w, t, 49.));
 
   colour *= fade;
   // Everywhere else, the plain base colour.

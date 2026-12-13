@@ -4,7 +4,7 @@ import type { PostHog } from 'posthog-js'
  * Page analytics through PostHog: the project and host Happy Desktop sends to, with
  * `site` on every event to tell the two apart. The deploy workflow passes the key as
  * VITE_POSTHOG_KEY; without it, as in a local build, nothing loads and nothing is sent.
- * Browser only: src/main.tsx starts it, and the prerender never imports it.
+ * Browser only: src/main.tsx starts it, and nothing loads or is sent before that.
  */
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY
 const POSTHOG_HOST = 'https://us.i.posthog.com'
@@ -16,6 +16,21 @@ type ClickEvent =
   | ['store_click', Placement & { store: 'ios' | 'android' }]
   | ['github_click', Placement & { repository: string }]
   | ['releases_click', Placement]
+  | ['talk_click', Placement & { channel: 'twitter' | 'discord'; handle?: string }]
+/**
+ * What is not a link: the Homebrew command copied, and on the homepage's close, the close seen
+ * (with the meme the visit opened on), each meme seen (`order` 1 is that first one), a click for
+ * the next meme, the demo calendar opened (with the meme showing, and whether it had been seen),
+ * a demo booked, and the calendar failing to load.
+ */
+type PageEvent =
+  | ['brew_copy', Placement]
+  | ['closing_view', { meme: string }]
+  | ['meme_view', { meme: string; order: number }]
+  | ['meme_next', { from: string; to: string }]
+  | ['demo_open', { meme: string; meme_seen: boolean }]
+  | ['demo_booked', { meme: string }]
+  | ['demo_failed', Record<string, never>]
 
 let loading: Promise<PostHog | undefined> | undefined
 
@@ -46,9 +61,9 @@ function load(key: string) {
 }
 
 /**
- * The download, store, /releases/, and GitHub links, wherever they are on the page. A download
- * names its platform, its Mac chip, and which button it is (`primary`, `platform-link`,
- * `other-platforms`).
+ * The download, store, /releases/, GitHub, Twitter and Discord links, wherever they are on the
+ * page. A download names its platform, its Mac chip, and which button it is (`primary`,
+ * `platform-link`, `other-platforms`).
  */
 export function clickEvent(link: HTMLAnchorElement): ClickEvent | null {
   const location = link.closest<HTMLElement>('[data-analytics-location]')?.dataset.analyticsLocation
@@ -72,17 +87,30 @@ export function clickEvent(link: HTMLAnchorElement): ClickEvent | null {
     const repository = url.pathname.split('/').slice(1, 3).join('/')
     if (repository) return ['github_click', { repository, ...placement }]
   }
+  if (url.hostname === 'x.com') {
+    const handle = url.pathname.split('/')[1]
+    return ['talk_click', { channel: 'twitter', ...(handle ? { handle } : {}), ...placement }]
+  }
+  if (url.hostname === 'discord.gg') return ['talk_click', { channel: 'discord', ...placement }]
   return null
+}
+
+/** Sent at once by beacon: a download or a store page may take the tab next. */
+function send(name: string, properties: object) {
+  if (!POSTHOG_KEY) return
+  void load(POSTHOG_KEY).then((posthog) => posthog?.capture(name, properties, { transport: 'sendBeacon' }))
+}
+
+/** An event of the page's own, for what no link click names. Nothing is sent without the key. */
+export function track(...[name, properties]: PageEvent) {
+  send(name, properties)
 }
 
 function onClick(event: MouseEvent) {
   if (event.button > 1 || !(event.target instanceof Element)) return
   const link = event.target.closest('a')
   const found = link && clickEvent(link)
-  if (!found || !POSTHOG_KEY) return
-  const [name, properties] = found
-  // Sent at once by beacon: a download or a store page may take the tab next.
-  void load(POSTHOG_KEY).then((posthog) => posthog?.capture(name, properties, { transport: 'sendBeacon' }))
+  if (found) send(found[0], found[1])
 }
 
 /** Loads PostHog once the page has painted, so it never slows the first screen. */

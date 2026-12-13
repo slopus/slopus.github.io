@@ -46,4 +46,9 @@ describe('analytics click events', () => {
     expect(clickEvent(link('https://github.com/slopus/happy'))).toEqual(['github_click', { repository: 'slopus/happy' }])
     expect(clickEvent(link('/welcome/'))).toBeNull()
   })
+
+  it('names the links to us: whose Twitter, or the Discord', () => {
+    expect(clickEvent(link('https://x.com/Ex3NDR'))).toEqual(['talk_click', { channel: 'twitter', handle: 'Ex3NDR' }])
+    expect(clickEvent(link('https://discord.gg/fX9WBAhyfD'))).toEqual(['talk_click', { channel: 'discord' }])
+  })
 })

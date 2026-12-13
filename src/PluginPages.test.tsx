@@ -176,7 +176,13 @@ describe('plugin pages', () => {
       container.innerHTML = renderPath(markupPath)
       document.body.append(container)
       const servedHeading = container.querySelector('h1')
-      const servedText = container.textContent
+      // The homepage's meme is the visit's own, picked after hydration: its labels, and the demo button's words that go with it, are left out.
+      const textOf = (page: Element) => {
+        const copy = page.cloneNode(true) as Element
+        for (const part of copy.querySelectorAll('.one-cta-meme, .one-cta-demo')) part.remove()
+        return copy.textContent!
+      }
+      const servedText = textOf(container)
       window.history.replaceState({}, '', pathname)
       const recoverableErrors: unknown[] = []
 
@@ -190,7 +196,7 @@ describe('plugin pages', () => {
       expect(container.querySelectorAll('h1')).toHaveLength(1)
       // /releases/ adds its release versions once GitHub answers; everything else stays as served.
       const versions = [...container.querySelectorAll('.releases-version')].map(line => line.textContent ?? '')
-      expect(versions.reduce((text, version) => text.replace(version, ''), container.textContent!)).toBe(servedText)
+      expect(versions.reduce((text, version) => text.replace(version, ''), textOf(container))).toBe(servedText)
       act(() => root.unmount())
       container.remove()
     }
@@ -220,7 +226,7 @@ describe('plugin pages', () => {
     expect(recoverableErrors).toEqual([])
     expect(consoleError).not.toHaveBeenCalled()
     expect(container.querySelector('h1')).toBe(servedHeading)
-    expect([...container.querySelectorAll('.one-download-actions')].map((block) => block.getAttribute('data-platform'))).toEqual(['linux'])
+    expect([...container.querySelectorAll('.one-download-actions')].map((block) => block.getAttribute('data-platform'))).toEqual(['linux', 'linux'])
     expect(container.querySelector('.one-brew-command')).toBeNull()
     act(() => root.unmount())
     container.remove()

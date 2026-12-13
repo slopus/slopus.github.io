@@ -258,7 +258,7 @@ describe('desktop and mobile downloads', () => {
     const { container } = render(<Fresh channel="preview" macArchitecture="arm64" onMacArchitectureChange={vi.fn()} />)
     await waitFor(() => expect(container.querySelector('.one-download-actions')?.getAttribute('data-primary-platform')).toBe('windows'))
     expect(screen.getByRole('link', { name: 'Download Happy Nightly for Windows' }).getAttribute('href')).toBe(`${download}/Happy-Nightly-0.0.103-preview.18-x64.exe`)
-    expect(screen.getByRole('note').textContent).toContain('SmartScreen')
+    expect(screen.queryByRole('note')).toBeNull()
     expect(screen.getByRole('link', { name: 'Download Happy Nightly for macOS' }).getAttribute('href')).toBe(`${download}/Happy-Nightly-0.0.103-preview.18-arm64.dmg`)
     // The preview's own build of Happy follows, on both desktops it ships on.
     expect(screen.getByText('Or Happy\'s own preview build, which replaces Happy:')).toBeTruthy()
@@ -315,27 +315,28 @@ describe('desktop and mobile downloads', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('warns about SmartScreen, naming the exact signer, only when Windows is the primary download', () => {
-    device('Windows NT 10.0')
-    const { unmount } = render(<DownloadOptions macArchitecture="arm64" onMacArchitectureChange={vi.fn()} />)
-    const note = screen.getByRole('note')
-    expect(note.textContent).toMatch(/SmartScreen may flag Happy/)
-    expect(note.textContent).toMatch(/More info → Run anyway/)
-    expect(note.textContent).toMatch(/signed by Kirill Dubovitskiy\)/)
-    const profile = screen.getByRole('link', { name: 'Kirill Dubovitskiy' })
-    expect(profile.getAttribute('href')).toBe('https://www.linkedin.com/in/kirill-dubovitskiy/')
-    expect(profile.getAttribute('target')).toBe('_blank')
-    expect(profile.getAttribute('rel')).toBe('noopener noreferrer')
-    unmount()
-
-    for (const ua of ['Macintosh', 'X11; Linux x86_64', 'iPhone']) {
+  it('offers Windows its installer with no SmartScreen note: the signed installer no longer trips it', () => {
+    for (const ua of ['Windows NT 10.0', 'Macintosh', 'X11; Linux x86_64', 'iPhone']) {
       device(ua)
-      const { unmount: next } = render(<DownloadOptions macArchitecture="arm64" onMacArchitectureChange={vi.fn()} />)
+      const { unmount } = render(<DownloadOptions macArchitecture="arm64" onMacArchitectureChange={vi.fn()} />)
       expect(screen.getByRole('link', { name: 'Windows: all downloads on GitHub' })).toBeTruthy()
       expect(screen.queryByRole('note')).toBeNull()
       expect(screen.queryByText(/SmartScreen/)).toBeNull()
-      next()
+      unmount()
     }
+  })
+
+  it('leaves the Homebrew command out where the block ends on the platforms row', () => {
+    device('Macintosh')
+    const { container, unmount } = render(<DownloadOptions macArchitecture="arm64" onMacArchitectureChange={vi.fn()} />)
+    expect(container.querySelector('.one-brew-command')).toBeTruthy()
+    unmount()
+    const bare = render(<DownloadOptions homebrew={false} macArchitecture="arm64" onMacArchitectureChange={vi.fn()} />)
+    expect(bare.container.querySelector('.one-brew-command')).toBeNull()
+    expect(bare.container.querySelector('.one-desktop-extras')).toBeNull()
+    expect(bare.container.querySelectorAll('.store-rating')).toHaveLength(2)
+    expect(bare.container.querySelectorAll('a.store-button')).toHaveLength(3)
+    expect(bare.container.querySelector('.one-other-platforms')).toBeTruthy()
   })
 
   it('uses the exact App Store Apple silhouette and Download lettering in the macOS badge', () => {
