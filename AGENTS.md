@@ -261,17 +261,18 @@ A store rating keeps its stars and score on one line (`.store-score`); only the 
 count may wrap under them, and at the site's sizes it never does on common widths. Its
 width is capped at the badge's slot so neighbouring ratings never overlap.
 
-The demo button opens Cal.com's own pop-up, their "Pop up via element click" embed: the
-booking page in Cal.com's modal over ours, with their loader, close button and scroll
-lock (`DEMO_CAL_LINK`, namespace `demo`, in `src/ClosingCta.tsx`). Their snippet loads
-embed.js with the page; ours asks for it when the pointer, focus or a finger reaches the
-button, and the click calls their `modal` instruction, which is what their
-`data-cal-link` click handler calls. So nothing of Cal.com's loads with the page. A new
-tab, or no scripts, gets Cal.com's own page. Don't put `data-cal-link` on the button as
-well: their handler would open a second modal. The modal passes `ui.color-scheme` from the
-system: Cal.com follows the page only when its `color-scheme` is exactly light or dark, and
-ours is `light dark`, which left a white strip under a dark calendar. Its page is as wide
-as the site's content column, 47.5rem (`cal-modal-box > iframe` in `happy-home.css`).
+The demo button opens our own dialog (`.demo-dialog`, a native `<dialog>` in `src/ClosingCta.tsx`,
+styled in `happy-home.css`): a rounded box over a blurred backdrop, a title and a close button,
+and Cal.com's inline booking page in it (`DEMO_CAL_LINK`, namespace `demo`). Kirill had Cal.com's
+own pop-up replaced: it squeezed the booking page into its narrow mobile layout of huge date
+squares. The dialog is 1080px wide, so the page shows its three columns, and on phones it is a
+sheet from the bottom. Its colours (`cssVarsPerTheme`) are the dialog's, with the page's ink as
+the brand. embed.js is asked for when the pointer, focus or a finger reaches the button; the
+booking page is put in on the first click and kept, so reopening is instant. A new tab, or no
+scripts, gets Cal.com's own page. Never add `data-cal-link` to the button: their handler would
+open their pop-up as well. Cal.com is told the scheme showing (`theme`, `ui.color-scheme`) and
+the dialog sets the same `color-scheme`: ours is `light dark`, which once left a white strip
+under a dark calendar.
 
 The memes (`MEMES`) are real, well-known formats with our labels set as text over the
 picture, never AI-generated images. A visit opens on one at random, picked after

@@ -48,17 +48,26 @@ function cal(): CalApi {
 /** The meme on the page when the calendar was last opened: a booking is counted under it. */
 let demoMeme = ''
 
+/** The scheme showing: Cal.com is told it, since it follows a page only when it is light or dark alone, and ours is both. */
+const demoScheme = () => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+
 /**
- * The demo's own Cal.com embed, set up once: their pop-up, the booking page in Cal.com's modal over
- * ours ("Pop up via element click" in their embed instructions). Asking for it starts loading
- * embed.js; a booking made in the modal is counted, and so is a link Cal.com cannot load.
+ * The demo's own Cal.com embed, set up once: their inline booking page, in our dialog. Asking for
+ * it starts loading embed.js; a booking made in it is counted, and so is a link Cal.com cannot load.
+ * Its colours are the dialog's, and its brand is the ink of the page's filled button.
  */
 function demoEmbed(): CalApi {
   const api = cal()
   if (!api.ns?.[CAL_NAMESPACE]) {
     api('init', CAL_NAMESPACE, { origin: CAL_ORIGIN })
     const embed = api.ns![CAL_NAMESPACE]
-    embed('ui', { hideEventTypeDetails: false, layout: 'month_view' })
+    embed('ui', {
+      theme: demoScheme(), hideEventTypeDetails: false, layout: 'month_view',
+      cssVarsPerTheme: {
+        light: { 'cal-brand': '#14112e', 'cal-bg': '#ffffff', 'cal-bg-muted': '#f7f6fc', 'cal-bg-emphasis': '#ece9fb', 'cal-border': '#e4e1f3', 'cal-border-subtle': '#eeecf7' },
+        dark: { 'cal-brand': '#ffffff', 'cal-bg': '#100e1c', 'cal-bg-muted': '#16142a', 'cal-bg-emphasis': '#24213d', 'cal-border': '#2a2745', 'cal-border-subtle': '#1f1c34' },
+      },
+    })
     embed('on', { action: 'bookingSuccessfulV2', callback: () => track('demo_booked', { meme: demoMeme }) })
     embed('on', { action: 'linkFailed', callback: () => track('demo_failed', {}) })
   }
@@ -135,7 +144,7 @@ function Mark({ path }: { path: string }) {
 /**
  * The homepage's close, in one fixed layout: "Get Happy" over the downloads as the hero has them,
  * less Homebrew; then "or" between two hairlines, "Book a live walkthrough with us", a meme (a click swaps it for the next),
- * the button whose words go with the meme, which opens Cal.com's booking modal over the page
+ * the button whose words go with the meme, which opens our dialog with Cal.com's booking page in it
  * (without scripts, and in a new tab, a plain link to Cal.com), and where else to find us.
  */
 export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<DownloadOptionsProps, 'macArchitecture' | 'onMacArchitectureChange'>) {
@@ -146,6 +155,10 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
   // Picked after hydration: the picture is lazy and far below the first screen, so the served one is not fetched first.
   const first = useSyncExternalStore(noSubscription, pickMeme, () => 0)
   const [steps, setSteps] = useState(0)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const calendar = useRef<HTMLDivElement>(null)
+  /** Cal.com's booking page has drawn in the dialog: until then the dialog shows it loading. */
+  const [calReady, setCalReady] = useState(false)
   const meme = MEMES[(first + steps) % MEMES.length]
   const next = MEMES[(first + steps + 1) % MEMES.length]
 
@@ -184,11 +197,20 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
     event.preventDefault()
     demoMeme = meme.name
     track('demo_open', { meme: meme.name, meme_seen: seen.current.has(meme.name) })
-    // Cal.com follows a page's color-scheme only when it is light or dark alone, and ours is both. Told
-    // the scheme showing, the booking page matches it, and the browser draws no opaque canvas behind
-    // it: in dark mode a white strip showed under the calendar.
-    const scheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-    demoEmbed()('modal', { calLink: DEMO_CAL_LINK, config: { layout: 'month_view', 'ui.color-scheme': scheme } })
+    const element = calendar.current
+    if (!dialog.current || !element) return
+    // The booking page is put in once and kept: opening the dialog again shows it at once.
+    if (!element.childElementCount) {
+      const embed = demoEmbed()
+      embed('on', { action: 'linkReady', callback: () => setCalReady(true) })
+      const scheme = demoScheme()
+      embed('inline', { elementOrSelector: element, calLink: DEMO_CAL_LINK, config: { layout: 'month_view', theme: scheme, 'ui.color-scheme': scheme } })
+    }
+    dialog.current.showModal()
+  }
+  /** A click on the backdrop, outside the dialog's box, closes it. */
+  const backdrop = (event: MouseEvent<HTMLDialogElement>) => {
+    if (event.target === event.currentTarget) event.currentTarget.close()
   }
 
   /** The next meme's picture, fetched as the pointer arrives, so the click swaps it at once. */
@@ -230,6 +252,18 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
           {meme.button}
         </a>
       </p>
+      <dialog ref={dialog} className="demo-dialog" aria-labelledby="demo-dialog-title" data-ready={calReady || undefined} onClick={backdrop}>
+        <div className="demo-dialog-head">
+          <h2 id="demo-dialog-title">Book a live walkthrough</h2>
+          <button type="button" className="demo-dialog-close" aria-label="Close" onClick={() => dialog.current?.close()}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          </button>
+        </div>
+        <div className="demo-dialog-body">
+          <p className="demo-dialog-loading" aria-live="polite">Loading the calendar…</p>
+          <div ref={calendar} className="demo-dialog-cal" />
+        </div>
+      </dialog>
       <ul className="one-cta-talk" role="list" data-analytics-location="closing">
         {[KIRILL, STEVE].map(person => (
           <li key={person.href}>
