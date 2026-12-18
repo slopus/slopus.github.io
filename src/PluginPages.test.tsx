@@ -176,12 +176,7 @@ describe('plugin pages', () => {
       container.innerHTML = renderPath(markupPath)
       document.body.append(container)
       const servedHeading = container.querySelector('h1')
-      // The homepage's meme is the visit's own, picked after hydration: its labels, and the demo button's words that go with it, are left out.
-      const textOf = (page: Element) => {
-        const copy = page.cloneNode(true) as Element
-        for (const part of copy.querySelectorAll('.one-cta-meme, .one-cta-demo')) part.remove()
-        return copy.textContent!
-      }
+      const textOf = (page: Element) => page.textContent!
       const servedText = textOf(container)
       window.history.replaceState({}, '', pathname)
       const recoverableErrors: unknown[] = []

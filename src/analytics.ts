@@ -18,18 +18,14 @@ type ClickEvent =
   | ['releases_click', Placement]
   | ['talk_click', Placement & { channel: 'twitter' | 'discord'; handle?: string }]
 /**
- * What is not a link: the Homebrew command copied, and on the homepage's close, the close seen
- * (with the meme the visit opened on), each meme seen (`order` 1 is that first one), a click for
- * the next meme, the demo calendar opened (with the meme showing, and whether it had been seen),
- * a demo booked, and the calendar failing to load.
+ * What is not a link: the Homebrew command copied, and on the homepage's close, the close seen,
+ * the demo calendar opened, a demo booked, and the calendar failing to load.
  */
 type PageEvent =
   | ['brew_copy', Placement]
-  | ['closing_view', { meme: string }]
-  | ['meme_view', { meme: string; order: number }]
-  | ['meme_next', { from: string; to: string }]
-  | ['demo_open', { meme: string; meme_seen: boolean }]
-  | ['demo_booked', { meme: string }]
+  | ['closing_view', Record<string, never>]
+  | ['demo_open', Record<string, never>]
+  | ['demo_booked', Record<string, never>]
   | ['demo_failed', Record<string, never>]
 
 let loading: Promise<PostHog | undefined> | undefined

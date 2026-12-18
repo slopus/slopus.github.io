@@ -252,9 +252,9 @@ the code." with a copyable prompt, the close (`src/ClosingCta.tsx`), and the foo
 The close is one fixed layout, in Kirill's order: "Get Happy" over the hero's download
 block as it is there, badges, store ratings and the platforms row with All Releases, less
 the Homebrew command; "or" between two hairlines; then a second heading in the same format,
-"Book a live walkthrough with us"; the meme; the walkthrough button, the page's one filled button; and a quiet row
-of Kirill's and Steve's Twitter and the Discord right under it, adding no room around the
-meme. The footer keeps its statement and drops the links to us, since the row has them.
+"Book a live walkthrough with us"; the "Book a demo" button, the page's one filled button; and a quiet row
+of Kirill's and Steve's Twitter and the Discord right under it. No meme: Kirill had them
+removed and the button named plainly. The footer keeps its statement and drops the links to us, since the row has them.
 The close never says "founder" or pitches Happy Cloud again, and it stays that short: the
 two headings, no paragraph.
 
@@ -281,16 +281,6 @@ Cal.com follows the page only when its `color-scheme` is exactly light or dark, 
 `light dark`, which left a white band behind a dark calendar. In the modal's config instead, it
 would differ from the prerender's and make Cal.com reconnect.
 
-The memes (`MEMES`) are real, well-known formats with our labels set as text over the
-picture, never AI-generated images. A visit opens on one at random, picked after
-hydration, while the served page has the first; a click on the meme shows the next,
-fetched as the pointer arrives and shown once decoded, with no hint beside it (Kirill
-had the "MORE MEMES" line removed). Each is a lazy
-WebP under 40KB in `public/img/happy-one/cta/`, so nothing of the close loads with the
-first screen. The button's words go with the meme showing (`button` in `MEMES`), and
-the heading above says what it books: "Fine, show me the walkthrough", "Get the easy
-version: a walkthrough", and Kirill's "You know what I want you to press" under the two
-buttons, whose second reads "Book a live walkthrough"; the served page has the first.
 The phone row has no store badges: they are in the hero and the close.
 Beside the close the bottom left corner's colour runs up the left edge, 2.2 times as
 high as it is wide (`tall` in `HOME_SURFACE`, and in its still): Kirill found the close
@@ -330,13 +320,8 @@ Clicks are counted in PostHog (`src/analytics.ts`), each with the nearest
 `data-analytics-location` (`hero`, `download-again`, `closing`): `download_click`, `store_click`,
 `github_click`, `releases_click`, `talk_click` (Twitter and Discord), `brew_copy` (the
 Homebrew command's copy button), and the close's own. `closing_view` is the close
-seen, with the meme the visit opened on. `meme_view` is a meme actually on screen, once
-each, `order` 1 for the first; `meme_next` a click for the next. `demo_open` carries the
-meme showing and whether it had been seen, `demo_booked` the meme showing when the
-calendar opened, and `demo_failed` is Cal.com failing to load the link. A visit is one
-page load with its own `distinct_id`, so which meme converts is `demo_open`,
-`demo_booked` and `download_click` at `download-again` per visit, grouped by the
-`meme_view` of `order` 1: the visits were assigned their first meme at random.
+seen, `demo_open` a click on "Book a demo", `demo_booked` a booking made in the calendar, and
+`demo_failed` is Cal.com failing to load the link.
 A new button gets an event or a location, so
 "how many people click which button" stays a query.
 

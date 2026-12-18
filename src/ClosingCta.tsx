@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useRef, type MouseEvent } from 'react'
 import { track } from './analytics'
 import { DownloadOptions, type DownloadOptionsProps } from './DownloadOptions'
 import { HAPPY_DISCORD } from './products'
@@ -45,9 +45,6 @@ function cal(): CalApi {
   return window.Cal
 }
 
-/** The meme on the page when the calendar was last opened: a booking is counted under it. */
-let demoMeme = ''
-
 /**
  * The booking page, in the scheme showing. Cal.com follows a page's color-scheme only when it is
  * light or dark alone, and ours is both; told, the page matches, and the browser draws no opaque
@@ -72,71 +69,12 @@ function demoEmbed(): CalApi {
     api('init', CAL_NAMESPACE, { origin: CAL_ORIGIN })
     const embed = api.ns![CAL_NAMESPACE]
     embed('ui', { hideEventTypeDetails: false, layout: 'month_view' })
-    embed('on', { action: 'bookingSuccessfulV2', callback: () => track('demo_booked', { meme: demoMeme }) })
+    embed('on', { action: 'bookingSuccessfulV2', callback: () => track('demo_booked', {}) })
     embed('on', { action: 'linkFailed', callback: () => track('demo_failed', {}) })
     embed('preload', { calLink: demoLink(), type: 'modal', options: { prerenderIframe: true } })
   }
   return api.ns![CAL_NAMESPACE]
 }
-
-type Caption = {
-  text: string
-  /** Its box on the picture, in percent of it; the text is centred in it. */
-  left: number; top: number; width: number
-  /** Its size, in percent of the picture's width. */
-  size: number
-  /** Black on the picture's own white; otherwise white with a dark edge. */
-  ink?: 'black'
-  /** Degrees, for a label on the tilted paper. */
-  turn?: number
-}
-type Meme = {
-  name: string; file: string; width: number; height: number; alt: string; captions: readonly Caption[]
-  /** What the demo button says while this meme shows: the meme's own punchline, Kirill's wording. */
-  button: string
-}
-
-/**
- * The memes the page ends on: well-known formats (never generated pictures), with our labels as text
- * over them. A visit opens on one at random and a click shows the next. The first is what the
- * served page has; `show` is its width on the page.
- */
-const MEMES: readonly (Meme & { show: string })[] = [
-  {
-    name: 'boyfriend', file: '/img/happy-one/cta/boyfriend.webp', width: 1120, height: 747, show: '35rem',
-    button: 'Fine, show me the walkthrough',
-    alt: 'The distracted boyfriend meme. You turn to look at “just asking your Happy agent to set itself up”, while we are left behind, trying to give you a live demo.',
-    captions: [
-      { text: 'just asking your Happy agent to set itself up', left: 9, top: 63, width: 38, size: 3.5 },
-      { text: 'you', left: 50, top: 50, width: 22, size: 4.4 },
-      { text: 'us, trying to give you a live demo', left: 72.5, top: 53, width: 22, size: 3.1 },
-    ],
-  },
-  {
-    name: 'cat', file: '/img/happy-one/cta/cat.webp', width: 680, height: 438, show: '35rem',
-    button: 'Get the easy version: a walkthrough',
-    alt: 'The woman yelling at a cat meme. She shouts “You said setup was easy”; the cat at the dinner table answers “I said easyish”.',
-    captions: [
-      { text: 'YOU SAID SETUP WAS EASY', left: 3, top: 3, width: 44, size: 5.2, ink: 'black' },
-      { text: 'I said easyish', left: 53, top: 6.5, width: 44, size: 5.2, ink: 'black' },
-    ],
-  },
-  {
-    name: 'buttons', file: '/img/happy-one/cta/buttons.webp', width: 600, height: 908, show: '21rem',
-    button: 'You know what I want you to press',
-    alt: 'The two buttons meme. One button says “Get Happy”, the other “Book a live walkthrough”; you, right now, sweat over which to press.',
-    captions: [
-      { text: 'Get Happy', left: 11.5, top: 11.8, width: 26, size: 4.2, ink: 'black', turn: -10 },
-      { text: 'Book a live walkthrough', left: 45, top: 7.9, width: 25, size: 3.5, ink: 'black', turn: -9 },
-      { text: 'you, right now', left: 10, top: 87, width: 80, size: 7 },
-    ],
-  },
-]
-
-/** This visit's first meme: any of them, the same one until the page is loaded again. */
-let chosen: number | undefined
-const pickMeme = () => chosen ??= Math.floor(Math.random() * MEMES.length)
-const noSubscription = () => () => {}
 
 // Simple Icons (CC0 1.0); the marks belong to their owners. See /img/happy-one/icons/CREDITS.txt.
 const X_MARK = 'M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z'
@@ -148,47 +86,24 @@ function Mark({ path }: { path: string }) {
 
 /**
  * The homepage's close, in one fixed layout: "Get Happy" over the downloads as the hero has them,
- * less Homebrew; then "or" between two hairlines, "Book a live walkthrough with us", a meme (a click swaps it for the next),
- * the button whose words go with the meme, which opens Cal.com's booking modal over the page
- * (without scripts, and in a new tab, a plain link to Cal.com), and where else to find us.
+ * less Homebrew; then "or" between two hairlines, "Book a live walkthrough with us", the "Book a demo"
+ * button, which opens Cal.com's booking modal over the page (without scripts, and in a new tab, a
+ * plain link to Cal.com), and where else to find us.
  */
 export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<DownloadOptionsProps, 'macArchitecture' | 'onMacArchitectureChange'>) {
   const section = useRef<HTMLElement>(null)
-  const frame = useRef<HTMLButtonElement>(null)
-  /** The memes that have been on screen this visit. */
-  const seen = useRef(new Set<string>())
-  // Picked after hydration: the picture is lazy and far below the first screen, so the served one is not fetched first.
-  const first = useSyncExternalStore(noSubscription, pickMeme, () => 0)
-  const [steps, setSteps] = useState(0)
-  const meme = MEMES[(first + steps) % MEMES.length]
-  const next = MEMES[(first + steps + 1) % MEMES.length]
-
-  // How many visits get this far, and which meme they open on: once, when a third of the section is on screen.
+  // How many visits get this far: once, when a third of the section is on screen.
   useEffect(() => {
     const element = section.current
     if (!element || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       observer.disconnect()
-      track('closing_view', { meme: MEMES[pickMeme()].name })
+      track('closing_view', {})
     }, { threshold: .33 })
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
-
-  // Each meme a visit actually sees, once, when half of it is on screen: `order` 1 is the one the visit opened on.
-  useEffect(() => {
-    const element = frame.current
-    if (!element || typeof IntersectionObserver === 'undefined' || seen.current.has(meme.name)) return
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      observer.disconnect()
-      seen.current.add(meme.name)
-      track('meme_view', { meme: meme.name, order: steps + 1 })
-    }, { threshold: .5 })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [meme.name, steps])
 
   // Kirill wants the booking page ready before anyone clicks: it loads once the page has, while
   // the browser is idle, and not on Save-Data or 2G, where it waits for a visitor to reach for the button.
@@ -211,23 +126,10 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
     // A new tab or window gets Cal.com's own page.
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    demoMeme = meme.name
-    track('demo_open', { meme: meme.name, meme_seen: seen.current.has(meme.name) })
+    track('demo_open', {})
     // Opened at once: the prerendered page if it is there, otherwise Cal.com's loader until it is.
     // Their linkReady never comes for a prerendered page, so a click that waited for it waited 6s.
     demoEmbed()('modal', { calLink: demoLink() })
-  }
-
-  /** The next meme's picture, fetched as the pointer arrives, so the click swaps it at once. */
-  const warm = () => { new Image().src = next.file }
-  const more = () => {
-    track('meme_next', { from: meme.name, to: next.name })
-    // Shown once its picture is decoded: the labels never sit on the picture before.
-    const picture = new Image()
-    picture.src = next.file
-    const show = () => setSteps(steps + 1)
-    if (typeof picture.decode === 'function') void picture.decode().then(show, show)
-    else show()
   }
 
   return (
@@ -238,23 +140,10 @@ export function ClosingCta({ macArchitecture, onMacArchitectureChange }: Pick<Do
         macArchitecture={macArchitecture} onMacArchitectureChange={onMacArchitectureChange} />
       <p className="one-cta-or"><span>or</span></p>
       <h2 id="cta-walkthrough" className="one-cta-second">Book a live walkthrough with us</h2>
-      <figure className="one-cta-meme" data-meme={meme.name} style={{ '--meme-width': meme.show } as CSSProperties}>
-        <button ref={frame} type="button" className="one-cta-meme-frame" aria-label={`${meme.alt} Show another meme.`}
-          onPointerEnter={warm} onFocus={warm} onTouchStart={warm} onClick={more}>
-          <img key={meme.name} src={meme.file} width={meme.width} height={meme.height} loading="lazy" decoding="async" alt={meme.alt} />
-          {meme.captions.map(({ text, left, top, width, size, ink, turn }) => (
-            <span key={text} aria-hidden="true" data-ink={ink} style={{
-              left: `${left}%`, top: `${top}%`, width: `${width}%`, fontSize: `${size}cqw`, rotate: turn ? `${turn}deg` : undefined,
-            }}>{text}</span>
-          ))}
-        </button>
-      </figure>
       <p className="one-cta-demo">
-        {/* The words go with the meme showing; a line that does not say "walkthrough" has it added for whoever cannot see the meme. */}
         <a href={CAL_PAGE} target="_blank" rel="noopener noreferrer" role="button" aria-haspopup="dialog"
-          aria-label={/walkthrough/i.test(meme.button) ? undefined : `${meme.button}: book a live walkthrough`}
           onPointerEnter={reach} onFocus={reach} onTouchStart={reach} onClick={book}>
-          {meme.button}
+          Book a demo
         </a>
       </p>
       <ul className="one-cta-talk" role="list" data-analytics-location="closing">

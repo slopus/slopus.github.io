@@ -417,13 +417,13 @@ describe('Happy Desktop landing page', () => {
     expect(window.location.search).toBe('')
   })
 
-  it('ends on Get Happy and its downloads, then a live walkthrough: the meme, Cal.com\'s modal, and where else to find us', () => {
+  it('ends on Get Happy and its downloads, then a live walkthrough: a plain Book a demo button, Cal.com\'s modal, and where else to find us', () => {
     vi.useFakeTimers()
     const { container } = render(<DesktopApp />)
     const closing = container.querySelector('.one-cta')!
 
     expect([...closing.children].map((child) => child.className || child.tagName)).toEqual([
-      'H2', 'one-download-actions', 'one-cta-or', 'one-cta-second', 'one-cta-meme', 'one-cta-demo', 'one-cta-talk',
+      'H2', 'one-download-actions', 'one-cta-or', 'one-cta-second', 'one-cta-demo', 'one-cta-talk',
     ])
     expect([...closing.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual(['Get Happy', 'Book a live walkthrough with us'])
     expect(closing.querySelector('.one-cta-or')?.textContent).toBe('or')
@@ -431,6 +431,8 @@ describe('Happy Desktop landing page', () => {
     const demo = closing.querySelector<HTMLElement>('.one-cta-demo a')!
     expect(demo.getAttribute('role')).toBe('button')
     expect(demo.getAttribute('href')).toBe('https://cal.com/bra1ndump/30min')
+    expect(demo.textContent).toBe('Book a demo')
+    expect(closing.querySelector('figure')).toBeNull()
     // Cal.com's booking page loads once the page is idle (other renders here have started it already), or when a visitor reaches for the button.
     act(() => { vi.advanceTimersByTime(1000) })
     fireEvent.pointerEnter(demo)
@@ -462,49 +464,7 @@ describe('Happy Desktop landing page', () => {
     expect([...talk.querySelectorAll('a')].map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['@bra1n_dump', 'https://x.com/bra1n_dump'], ['@Ex3NDR', 'https://x.com/Ex3NDR'], ['Discord', 'https://discord.gg/fX9WBAhyfD'],
     ])
-    expect(closing.textContent).not.toMatch(/founder|Happy Cloud|MORE MEMES/i)
-  })
-
-  it('opens on one of the three memes, lazily, its labels as text, and a click shows the next', () => {
-    const labels = {
-      boyfriend: ['just asking your Happy agent to set itself up', 'you', 'us, trying to give you a live demo'],
-      cat: ['YOU SAID SETUP WAS EASY', 'I said easyish'],
-      buttons: ['Get Happy', 'Book a live walkthrough', 'you, right now'],
-    }
-    // The button's words go with the meme showing, and always say what it books.
-    const buttons = { boyfriend: 'Fine, show me the walkthrough', cat: 'Get the easy version: a walkthrough', buttons: 'You know what I want you to press' }
-    const order = Object.keys(labels) as (keyof typeof labels)[]
-    const { container } = render(<DesktopApp />)
-    const meme = container.querySelector<HTMLElement>('.one-cta-meme')!
-    const name = meme.dataset.meme as keyof typeof labels
-    expect(order).toContain(name)
-    const shows = (which: keyof typeof labels) => {
-      const picture = meme.querySelector('img')!
-      expect(meme.dataset.meme).toBe(which)
-      const demo = container.querySelector('.one-cta-demo a')!
-      expect(demo.textContent).toBe(buttons[which])
-      expect(demo.getAttribute('aria-label')).toBe(which === 'buttons' ? 'You know what I want you to press: book a live walkthrough' : null)
-      expect(picture.getAttribute('loading')).toBe('lazy')
-      expect(picture.getAttribute('src')).toBe(`/img/happy-one/cta/${which}.webp`)
-      expect(Number(picture.getAttribute('width'))).toBeGreaterThan(0)
-      expect(picture.alt.length).toBeGreaterThan(40)
-      expect([...meme.querySelectorAll('.one-cta-meme-frame > span')].map((label) => label.textContent)).toEqual(labels[which])
-    }
-    shows(name)
-    for (const file of order) expect(existsSync(`public/img/happy-one/cta/${file}.webp`), file).toBe(true)
-    // The meme is a button, with no hint beside it.
-    const frame = within(meme).getByRole('button')
-    expect(frame.getAttribute('aria-label')).toMatch(/Show another meme\.$/)
-    expect(meme.querySelector('figcaption')).toBeNull()
-    // Each click shows the next, around and back to the first.
-    for (let step = 1; step <= order.length; step++) {
-      fireEvent.click(frame)
-      shows(order[(order.indexOf(name) + step) % order.length])
-    }
-    // A page mounted again in the same visit opens on the same one, and the served page on the first.
-    cleanup()
-    expect(render(<DesktopApp />).container.querySelector<HTMLElement>('.one-cta-meme')?.dataset.meme).toBe(name)
-    expect(renderPath('/')).toContain('data-meme="boyfriend"')
+    expect(closing.textContent).not.toMatch(/founder|Happy Cloud|meme/i)
   })
 
   it('does not mount the social-preview stars line by default', () => {

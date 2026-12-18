@@ -236,7 +236,7 @@ const noSubscription = () => () => {}
 /**
  * The homepage, in the phone apps' first-screen look, on one Grain Gradient surface from top to
  * bottom: the headline and demo, the downloads, five value rows in a zig-zag, then "Get Happy":
- * the downloads again, the live demo, where else to find us, and a meme (ClosingCta).
+ * the downloads again, the live demo and where else to find us (ClosingCta).
  */
 export default function DesktopApp() {
   // Read after hydration: the prerendered homepage is the ordinary page.
